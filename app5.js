@@ -5,6 +5,7 @@ const MAIN_ROLES=['烧汤','煎包','面点','油炸','售卖','后勤'];
 const MANAGER='店长';
 const ATT_OPTS=[['work','出勤'],['rest','休息'],['leave','请假']];
 let staffMonth=curMonthStr();
+let costMonth=curMonthStr();
 let attDate=todayStr();
 let editingId=null;
 
@@ -41,23 +42,27 @@ function staffCfg(){
   if(S.staffCfg.poolRate==null)S.staffCfg.poolRate=20;
   return S.staffCfg;
 }
-/* 人工费取数：手填总额优先，否则取人员模块固定工资合计 */
-function costLabor(){
-  const c=S.cost||{};
-  if(c.laborMode==='manual'){const v=Number(c.laborManual);return isFinite(v)?Math.round(v*100)/100:0;}
-  return staffFixedTotal(staffMonth);
+/* 人工费取数：手填总额优先，否则取该月人员模块固定工资合计 */
+function costLabor(month){
+  const k=month||costMonth||curMonthStr();
+  if(laborIsManual()){
+    const v=Number(costOfMonth(k).laborManual);
+    return isFinite(v)?Math.round(v*100)/100:0;
+  }
+  return staffFixedTotal(k);
 }
 /* 月保本营业额：固定开支 ÷ 综合毛利率（优先每天单品销量的动态加权，未录时回退成本卡定价） */
-function beMonthly(){
-  const c=S.cost||{};
-  const fixed=(Number(c.rent)||0)+(Number(c.water)||0)+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);
+function beMonthly(month){
+  const k=month||staffMonth||curMonthStr();
+  const c=costOfMonth(k);
+  const fixed=(Number(c.rent)||0)+(Number(c.water)||0)+costLabor(k)+(Number(c.logistics)||0)+(Number(c.other)||0);
   const om=overallMargin();
   const m=om.rate!=null?om.rate/100:0;
   const be=(fixed>0&&m>0)?Math.round(fixed/m*100)/100:0;
   return {fixed,be,margin:om.rate};
 }
 /* 超额利润（超额毛利）：当月营业额×综合毛利率 − 固定开支；不足保本记 0 */
-function monthProfit(rev){const {fixed,margin}=beMonthly();const m=margin!=null?margin/100:0;return Math.max(Math.round((rev*m-fixed)*100)/100,0);}
+function monthProfit(rev,month){const {fixed,margin}=beMonthly(month);const m=margin!=null?margin/100:0;return Math.max(Math.round((rev*m-fixed)*100)/100,0);}
 
 function staffWage(e,m,avgComm){
   const att=attendance(e,m);
@@ -105,7 +110,7 @@ function renderStaff(){
   const avg=on.length?Math.round(pool/on.length*100)/100:0;
 
   const setRate=$('stPoolRate'); if(setRate&&document.activeElement!==setRate)setRate.value=cfg.poolRate;
-  const beEl=$('beMonthVal'); if(beEl)beEl.textContent=be>0?money(be)+' 元':'未填固定开支';
+  const beEl=$('beMonthVal'); if(beEl)beEl.textContent=be>0?money(be)+' 元':'未填动态开支';
   const pfEl=$('profitVal'); if(pfEl)pfEl.textContent=profit>0?money(profit)+' 元':'0 元（未超保本点）';
   const poolEl=$('poolVal'); if(poolEl)poolEl.textContent=money(pool)+' 元';
   const avgEl=$('avgCommVal'); if(avgEl)avgEl.textContent=on.length?money(avg)+' 元/人':'—';
@@ -120,7 +125,7 @@ function renderStaffSummary(rev,pool,on){
   let fixedSum=0; on.forEach(e=>{fixedSum+=staffWage(e,staffMonth,0).fixed;});
   /* 与运营成本页同一口径：手填总额时以手填数计入人工，避免两页数字对不上 */
   const manual=laborIsManual();
-  const base=manual?costLabor():fixedSum;
+  const base=manual?costLabor(staffMonth):fixedSum;
   const total=Math.round((base+pool)*100)/100;
   const ratio=rev>0?Math.round(total/rev*1000)/10:0;
   const box=$('staffSummary'); if(!box)return;

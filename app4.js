@@ -74,13 +74,14 @@ function csvEscape(v){
 }
 function expJson(){download('门店数据备份-'+todayStr()+'.json',JSON.stringify(S,null,2),'application/json');toast('已导出 JSON');}
 function expCsv(){
-  const head=['日期','星期','天气','总营业额','制作份数','售卖份数','剩余份数','售卖收入','制作成本','损耗金额','动态毛利率%','毛利额','当日固定开支','动态盈亏'];
-  const dayFixed=Math.round(fixedMonthAmount()/30*100)/100;
+  const head=['日期','星期','天气','总营业额','制作份数','售卖份数','剩余份数','售卖收入','制作成本','损耗金额','动态毛利率%','毛利额','当日动态开支','动态盈亏'];
   const rows=S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{
     const ds=r.dyn?dynSum(r.dyn):null;
     const rate=(ds&&ds.rate!=null)?ds.rate:'';
     const rev=Number(r.revenue)||0;
     const gross=rate===''?'':((ds&&Math.abs(rev-ds.sale)<=0.5)?ds.gross:Math.round(rev*rate/100*100)/100);
+    /* 当日开支按这条记录所属月份取，跨月改开支不会串月 */
+    const dayFixed=Math.round(fixedMonthAmount(String(r.date||'').slice(0,7))/30*100)/100;
     const profit=gross!==''?Math.round((gross-dayFixed)*100)/100:'';
     return [r.date,weekLabel(r.date),r.weather||'',r.revenue,(ds?ds.makeQty:''),(ds?ds.qty:''),(ds?ds.leftQty:''),(ds?ds.sale:''),(ds?ds.cost:''),(ds?ds.leftCost:''),rate,gross,(gross!==''?dayFixed:''),profit];
   });
@@ -472,6 +473,19 @@ function renderAll(){
 $('btnSave').onclick=submitDaily;
 $('fRev').oninput=function(){renderDynStat();};
 $('dynList').addEventListener('input',function(e){if(e.target&&(e.target.classList.contains('dynMake')||e.target.classList.contains('dynSell')))renderDynStat();});
+/* 动态数据：下拉加一项、去掉一项、排名切换 */
+const dynAddBtn=$('dynAddBtn'); if(dynAddBtn)dynAddBtn.onclick=dynAddRow;
+$('dynList').addEventListener('click',function(e){
+  const del=e.target&&e.target.closest?e.target.closest('.dyn-del'):null;
+  if(!del)return;
+  const row=del.closest('.dyn-row'); if(row)row.remove();
+  dynPickOptions(); renderDynStat();
+});
+document.querySelectorAll('[data-rank]').forEach(function(b){b.onclick=function(){
+  rankBy=b.dataset.rank;
+  document.querySelectorAll('[data-rank]').forEach(function(x){x.classList.toggle('on',x===b);});
+  renderRank();
+};});
 $('fDate').onchange=loadDailyForm;
 $('ckDate').onchange=()=>{$('ckTitle').textContent=ckTitleFor($('ckDate').value);};
 $('btnStock').onclick=stockApply;
@@ -487,6 +501,9 @@ document.querySelectorAll('.seg-btn[data-ckseg]').forEach(b=>b.onclick=()=>switc
 document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>toggleCkDiff());
 $('btnCk').onclick=saveCheck;
 $('btnCost').onclick=submitCost;
+const cmEl=$('costMonth'); if(cmEl)cmEl.onchange=function(){costMonth=cmEl.value||curMonthStr();renderCost();};
+/* 改营业日期要把「当日动态开支」按所属月份重算 */
+const fdEl=$('fDate'); if(fdEl){fdEl.addEventListener('change',()=>renderDynStat());fdEl.addEventListener('input',()=>renderDynStat());}
 ['cRent','cWater','cLogistics','cOther','cLabor'].forEach(id=>$(id).oninput=drawCost);
 document.querySelectorAll('[data-labormode]').forEach(b=>b.onclick=()=>switchLaborMode(b.dataset.labormode));
 $('btnShop').onclick=saveShop;
