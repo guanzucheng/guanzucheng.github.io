@@ -304,7 +304,8 @@ function renderCards(){
     '</div>'+
     '<div id="seg-price"'+(tab==='price'?'':' hidden')+'>'+
       '<div class="card" style="margin:0">'+
-        '<div class="list" style="margin-top:6px">'+priceRowsHtml+'</div>'+
+        '<div class="price-head"><span>产品</span><span>定价</span><span>毛利率</span></div>'+
+        '<div class="list" style="margin-top:2px">'+priceRowsHtml+'</div>'+
         omHtml+
       '</div>'+
     '</div>';
@@ -459,7 +460,8 @@ document.querySelectorAll('.seg-btn[data-ckseg]').forEach(b=>b.onclick=()=>switc
 document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>toggleCkDiff());
 $('btnCk').onclick=saveCheck;
 $('btnCost').onclick=submitCost;
-['cRent','cWater','cLogistics','cOther'].forEach(id=>$(id).oninput=drawCost);
+['cRent','cWater','cLogistics','cOther','cLabor'].forEach(id=>$(id).oninput=drawCost);
+document.querySelectorAll('[data-labormode]').forEach(b=>b.onclick=()=>switchLaborMode(b.dataset.labormode));
 $('btnShop').onclick=saveShop;
 $('btnExpJson').onclick=expJson;
 $('btnExpCsv').onclick=expCsv;

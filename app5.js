@@ -41,10 +41,16 @@ function staffCfg(){
   if(S.staffCfg.poolRate==null)S.staffCfg.poolRate=20;
   return S.staffCfg;
 }
+/* 人工费取数：手填总额优先，否则取人员模块固定工资合计 */
+function costLabor(){
+  const c=S.cost||{};
+  if(c.laborMode==='manual'){const v=Number(c.laborManual);return isFinite(v)?Math.round(v*100)/100:0;}
+  return staffFixedTotal(staffMonth);
+}
 /* 月保本营业额：固定开支 ÷ 成本卡实际综合毛利率（与运营成本页同口径） */
 function beMonthly(){
   const c=S.cost||{};
-  const fixed=(Number(c.rent)||0)+(Number(c.water)||0)+(Number(c.labor)||0)+(Number(c.logistics)||0)+(Number(c.other)||0);
+  const fixed=(Number(c.rent)||0)+(Number(c.water)||0)+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);
   const om=overallMargin();
   const m=om.rate!=null?om.rate/100:0;
   const be=(fixed>0&&m>0)?Math.round(fixed/m*100)/100:0;
@@ -112,12 +118,15 @@ function renderStaff(){
 
 function renderStaffSummary(rev,pool,on){
   let fixedSum=0; on.forEach(e=>{fixedSum+=staffWage(e,staffMonth,0).fixed;});
-  const total=Math.round((fixedSum+pool)*100)/100;
+  /* 与运营成本页同一口径：手填总额时以手填数计入人工，避免两页数字对不上 */
+  const manual=laborIsManual();
+  const base=manual?costLabor():fixedSum;
+  const total=Math.round((base+pool)*100)/100;
   const ratio=rev>0?Math.round(total/rev*1000)/10:0;
   const box=$('staffSummary'); if(!box)return;
   box.innerHTML=[
     ['在岗人数', on.length+' 人'],
-    ['当月人工合计', money(total)+' 元'],
+    [manual?'当月人工合计（手填）':'当月人工合计', money(total)+' 元'],
     ['人工占营业额', rev>0?ratio+'%':'待填日报']
   ].map(([k,v])=>`<div class="field"><label>${k}</label><div style="font-weight:700;font-size:17px">${v}</div></div>`).join('');
 }

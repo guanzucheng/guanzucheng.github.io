@@ -191,7 +191,7 @@ function todayStrOf(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(
 function weekOf(d){const w=['周日','周一','周二','周三','周四','周五','周六'];return w[d.getDay()];}
 function weekLabel(dateStr){const d=new Date(dateStr+'T00:00:00');if(isNaN(d.getTime()))return '—';return weekOf(d);}
 function seed(){
-  return {shopName:'我的门店', records:[], materials:MATERIALS.map(m=>Object.assign({},m,{price:defaultPrice(m.n),low:defaultLow(m.n)})), custom:[], checks:[], logs:[], cost:{rent:null,water:null,labor:null,logistics:null,other:null,margin:null}, ackLow:{}, staff:presetStaff(), staffCfg:{poolRate:20}, costCards:JSON.parse(JSON.stringify(PRESET_COST_CARDS)), mig:'u5'};
+  return {shopName:'我的门店', records:[], materials:MATERIALS.map(m=>Object.assign({},m,{price:defaultPrice(m.n),low:defaultLow(m.n)})), custom:[], checks:[], logs:[], cost:{rent:null,water:null,labor:null,laborMode:'auto',laborManual:null,logistics:null,other:null,margin:null}, ackLow:{}, staff:presetStaff(), staffCfg:{poolRate:20}, costCards:JSON.parse(JSON.stringify(PRESET_COST_CARDS)), mig:'u5'};
 }
 let S=load();
 function saveRaw(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
@@ -199,6 +199,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.par
   o.costCards=Array.isArray(o.costCards)&&o.costCards.length?o.costCards.map(normalizeCostCard):JSON.parse(JSON.stringify(PRESET_COST_CARDS));
   syncPresetCards(o);
   o.cost=o.cost||{rent:null,water:null,labor:null,logistics:null,other:null,margin:null};
+  if(o.cost.laborMode!=='manual')o.cost.laborMode='auto';
   o.cost.margin=(o.cost.margin==null?null:o.cost.margin);
   o.staffCfg=o.staffCfg||{}; if(o.staffCfg.poolRate==null)o.staffCfg.poolRate=20;
   if(o.cost.property!=null){o.cost.rent=(o.cost.rent||0)+o.cost.property;delete o.cost.property;}
@@ -300,9 +301,11 @@ function submitDaily(){
 
 /* ============ 运营成本与盈亏平衡 ============ */
 function costNum(id){const v=Number($(id).value);return isNaN(v)?0:v;}
+/* 人工费模式：auto=人员模块自动汇总；manual=运营成本页手填总额（各店可只填总额，不必逐人录工资） */
+function laborIsManual(){return !!S.cost&&S.cost.laborMode==='manual';}
 function costCalc(){
   const rent=costNum('cRent'), water=costNum('cWater'), logistics=costNum('cLogistics'), other=costNum('cOther');
-  const labor=staffFixedTotal(staffMonth);
+  const labor=laborIsManual()?costNum('cLabor'):staffFixedTotal(staffMonth);
   const om=overallMargin();
   const margin=om.rate;
   const fixed=Math.round((rent+water+labor+logistics+other)*100)/100;
@@ -314,7 +317,16 @@ function costCalc(){
 function renderCost(){
   $('cRent').value=S.cost.rent!=null?S.cost.rent:'';
   $('cWater').value=S.cost.water!=null?S.cost.water:'';
-  $('cLabor').value=staffFixedTotal(staffMonth);
+  const manual=laborIsManual();
+  const lab=$('cLabor');
+  if(lab){
+    lab.readOnly=!manual;
+    lab.value=manual?(S.cost.laborManual!=null?S.cost.laborManual:''):staffFixedTotal(staffMonth);
+    lab.placeholder=manual?'填当月人工总额':'取自人员模块';
+  }
+  document.querySelectorAll('[data-labormode]').forEach(b=>b.classList.toggle('on',(b.dataset.labormode==='manual')===manual));
+  const tip=$('cLaborTip');
+  if(tip)tip.textContent=manual?'手填总额优先，人员模块可以不录工资':'自动取人员模块的固定工资合计';
   $('cLogistics').value=S.cost.logistics!=null?S.cost.logistics:'';
   $('cOther').value=S.cost.other!=null?S.cost.other:'';
   drawCost();
@@ -333,9 +345,23 @@ function drawCost(){
 }
 function submitCost(){
   const rent=costNum('cRent'), water=costNum('cWater'), logistics=costNum('cLogistics'), other=costNum('cOther');
-  const labor=staffFixedTotal(staffMonth);
+  const manual=laborIsManual();
+  const labor=manual?costNum('cLabor'):staffFixedTotal(staffMonth);
   const om=overallMargin();
-  S.cost={rent:rent||null,water:water||null,labor:labor||null,logistics:logistics||null,other:other||null,margin:om.rate};
-  logAdd('cost','更新月度成本设置','房租（含物业） '+money(rent)+' · 水电 '+money(water)+' · 人工（人员固定工资） '+money(labor)+' · 物流 '+money(logistics)+' · 其它 '+money(other)+' · 综合毛利率 '+(om.rate==null?'待定价':om.rate+'%'));
+  S.cost={rent:rent||null,water:water||null,labor:labor||null,laborMode:manual?'manual':'auto',laborManual:manual?(labor||null):(S.cost.laborManual!=null?S.cost.laborManual:null),logistics:logistics||null,other:other||null,margin:om.rate};
+  logAdd('cost','更新月度成本设置','房租（含物业） '+money(rent)+' · 水电 '+money(water)+' · 人工（'+(manual?'手填总额':'人员固定工资')+'） '+money(labor)+' · 物流 '+money(logistics)+' · 其它 '+money(other)+' · 综合毛利率 '+(om.rate==null?'待定价':om.rate+'%'));
   save(); drawCost(); toast('已保存成本设置');
+}
+/* 切换「按人员自动 / 手填总额」：切到手填时把当前人员合计带进输入框，改个数字就行 */
+function switchLaborMode(mode){
+  const manual=mode==='manual';
+  if(manual&&!laborIsManual()){
+    const cur=staffFixedTotal(staffMonth);
+    S.cost.laborMode='manual';
+    S.cost.laborManual=cur>0?Math.round(cur*100)/100:null;
+  }else{
+    S.cost.laborMode=manual?'manual':'auto';
+  }
+  save(); renderCost();
+  toast(manual?'已切换手填总额，可直接填当月人工':'已切回按人员自动汇总');
 }

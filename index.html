@@ -36,6 +36,13 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(251,249,245,.95);bac
 .seg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .seg-btn{flex:1;font:inherit;font-weight:600;padding:10px 12px;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:8px;cursor:pointer;position:relative}
 .seg-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.labor-field{grid-column:1/-1}
+.labor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.labor-head>label{margin:0}
+.labor-mode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:0 0 auto}
+.labor-mode button{font:inherit;font-size:12px;font-weight:600;padding:5px 10px;border:0;background:#fff;color:var(--ink-2);cursor:pointer;line-height:1.4}
+.labor-mode button.on{background:var(--accent);color:#fff}
+#cLabor[readonly]{background:#f4f7f4;color:var(--ink-2)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.5px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--brand-yellow)}
 .shop{margin-left:auto;font-size:13px;color:var(--ink-2)}
@@ -81,15 +88,19 @@ nav.tabs{position:sticky;top:52px;z-index:19;background:rgba(251,249,245,.95);ba
 .item .nm{font-weight:600}
 .item .sub{color:var(--ink-3);font-size:12px}
 .item .val{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
-.price-row{display:grid!important;grid-template-columns:minmax(0,1fr) 74px 74px;gap:8px;align-items:center}
+.price-row{display:grid!important;grid-template-columns:minmax(0,1fr) 78px 84px;gap:10px;align-items:center;padding:9px 10px!important}
 .price-row .pr-name{min-width:0}
 .price-row .pr-price,.price-row .pr-rate{min-width:0}
-.price-row .pr-price input{width:100%;min-width:0;padding:6px 6px;text-align:center}
-.price-row .pr-rate{display:flex;align-items:center}
-.price-row .pr-rate>*{width:100%;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
-.price-row .pr-rate .tag{padding:2px 6px}
+.price-row .pr-price input{width:100%;min-width:0;height:34px;padding:0 8px;text-align:right}
+.price-row .pr-rate{display:flex;align-items:center;justify-content:center}
+.price-row .pr-rate>*{width:100%;height:34px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums;border-radius:8px}
+.price-row .pr-rate .tag{padding:0 6px}
+.price-head{display:grid!important;grid-template-columns:minmax(0,1fr) 78px 84px;gap:10px;padding:0 10px 7px;font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.price-head>span:nth-child(2){text-align:right;padding-right:8px}
+.price-head>span:nth-child(3){text-align:center}
 @media(max-width:420px){
-  .price-row{grid-template-columns:minmax(0,1fr) 68px 68px;gap:6px}
+  .price-row{grid-template-columns:minmax(0,1fr) 70px 76px;gap:8px;padding:8px 8px!important}
+  .price-head{grid-template-columns:minmax(0,1fr) 70px 76px;gap:8px;padding:0 8px 7px}
 }
 .mini{font-size:12px;color:var(--ink-3)}
 .combo{position:relative}
@@ -310,11 +321,21 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
   <h1 class="title">运营成本<span>固定开支，按成本卡实际综合毛利率算每天保本营业额</span></h1>
   <div class="card">
     <h2>月度固定开支（元 / 月）</h2>
-    <p class="hint">房租（含物业费）、水电费、物流费、其它按月填写；人工费自动取自人员模块的固定工资合计（全职底薪扣缺勤款＋兼职时薪×工时或日薪×出勤天数），提成不计入保本固定成本。数字只存在这台设备</p>
+    <p class="hint">房租（含物业费）、水电费、物流费、其它按月填写。人工费两种填法：默认按人员模块自动汇总（全职底薪扣缺勤款＋兼职时薪×工时或日薪×出勤天数）；不想逐人录工资，就切到「手填总额」直接填当月人工合计。提成不计入保本固定成本。数字只存在这台设备</p>
     <div class="row two">
       <div class="field"><label>房租（含物业费）</label><input type="number" id="cRent" inputmode="decimal" placeholder="0"></div>
       <div class="field"><label>水电费</label><input type="number" id="cWater" inputmode="decimal" placeholder="0"></div>
-      <div class="field"><label>人工费（自动·人员固定工资）</label><input type="text" id="cLabor" readonly placeholder="取自人员模块"></div>
+      <div class="field labor-field">
+        <div class="labor-head">
+          <label>人工费（元 / 月）</label>
+          <div class="labor-mode">
+            <button type="button" class="on" data-labormode="auto">按人员自动</button>
+            <button type="button" data-labormode="manual">手填总额</button>
+          </div>
+        </div>
+        <input type="text" id="cLabor" inputmode="decimal" placeholder="0">
+        <div class="mini" id="cLaborTip" style="margin-top:6px">自动取人员模块的固定工资合计</div>
+      </div>
       <div class="field"><label>物流费用</label><input type="number" id="cLogistics" inputmode="decimal" placeholder="0"></div>
       <div class="field"><label>其它</label><input type="number" id="cOther" inputmode="decimal" placeholder="0"></div>
     </div>
@@ -546,12 +567,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261126g"></script>
-<script src="cards-b.js?v=20261126g"></script>
-<script src="app1.js?v=20261126g"></script>
-<script src="app2.js?v=20261126g"></script>
-<script src="app3.js?v=20261126g"></script>
-<script src="app5.js?v=20261126g"></script>
-<script src="app4.js?v=20261126g"></script>
+<script src="cards-a.js?v=20261214a"></script>
+<script src="cards-b.js?v=20261214a"></script>
+<script src="app1.js?v=20261214a"></script>
+<script src="app2.js?v=20261214a"></script>
+<script src="app3.js?v=20261214a"></script>
+<script src="app5.js?v=20261214a"></script>
+<script src="app4.js?v=20261214a"></script>
 </body>
 </html>
