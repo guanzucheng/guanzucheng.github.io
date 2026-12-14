@@ -191,7 +191,7 @@ function todayStrOf(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(
 function weekOf(d){const w=['周日','周一','周二','周三','周四','周五','周六'];return w[d.getDay()];}
 function weekLabel(dateStr){const d=new Date(dateStr+'T00:00:00');if(isNaN(d.getTime()))return '—';return weekOf(d);}
 function seed(){
-  return {shopName:'我的门店', records:[], materials:MATERIALS.map(m=>Object.assign({},m,{price:defaultPrice(m.n),low:defaultLow(m.n)})), custom:[], checks:[], logs:[], cost:{rent:null,water:null,labor:null,laborMode:'auto',laborManual:null,logistics:null,other:null,margin:null}, costByMonth:{}, costMode:'auto', ackLow:{}, staff:presetStaff(), staffCfg:{poolRate:20}, costCards:JSON.parse(JSON.stringify(PRESET_COST_CARDS)), mig:'u5'};
+  return {shopName:'我的门店', records:[], materials:MATERIALS.map(m=>Object.assign({},m,{price:defaultPrice(m.n),low:defaultLow(m.n)})), custom:[], checks:[], logs:[], cost:{rent:null,water:null,labor:null,laborMode:'auto',laborManual:null,logistics:null,other:null,margin:null}, ackLow:{}, staff:presetStaff(), staffCfg:{poolRate:20}, costCards:JSON.parse(JSON.stringify(PRESET_COST_CARDS)), mig:'u5'};
 }
 let S=load();
 function saveRaw(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
@@ -201,17 +201,6 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.par
   o.cost=o.cost||{rent:null,water:null,labor:null,logistics:null,other:null,margin:null};
   if(o.cost.laborMode!=='manual')o.cost.laborMode='auto';
   o.cost.margin=(o.cost.margin==null?null:o.cost.margin);
-  /* 运营成本改为按月存（月度动态开支）：旧版只有一份 S.cost，迁到当月 */
-  if(!o.costMode)o.costMode=(o.cost&&o.cost.laborMode==='manual')?'manual':'auto';
-  if(!o.costByMonth||typeof o.costByMonth!=='object'||Array.isArray(o.costByMonth)){
-    const d0=new Date(), k0=d0.getFullYear()+'-'+pad2(d0.getMonth()+1);
-    o.costByMonth={};
-    const c0=o.cost||{};
-    const anyV=(Number(c0.rent)||0)+(Number(c0.water)||0)+(Number(c0.logistics)||0)+(Number(c0.other)||0)+(Number(c0.laborManual)||0);
-    if(anyV>0){
-      o.costByMonth[k0]={rent:c0.rent||null,water:c0.water||null,laborManual:(o.costMode==='manual'?(c0.laborManual||c0.labor||null):null),logistics:c0.logistics||null,other:c0.other||null};
-    }
-  }
   o.staffCfg=o.staffCfg||{}; if(o.staffCfg.poolRate==null)o.staffCfg.poolRate=20;
   if(o.cost.property!=null){o.cost.rent=(o.cost.rent||0)+o.cost.property;delete o.cost.property;}
   const oldUnit={};(o.materials||[]).forEach(m=>{if(m&&m.n)oldUnit[m.n]=m.unit;});
@@ -280,7 +269,7 @@ function loadDailyForm(){
   const rec=S.records.find(r=>r.date===date);
   $('fRev').value=rec?rec.revenue:'';
   $('fWeather').value=rec&&rec.weather!=null?rec.weather:'';
-  renderDyn(date);
+  $('fNote').value=rec?rec.note||'':'';
 }
 function renderDaily(){
   if(!$('fDate').value)$('fDate').value=todayStr();
@@ -293,173 +282,9 @@ function renderRecent(){
   const box=$('recentList');
   if(!rows.length){box.innerHTML='<div class="mini">还没有记录，今天填第一条</div>';return;}
   box.innerHTML=rows.map(r=>{
-    const ds=r.dyn?dynSum(r.dyn):null;
-    const parts=[];
-    if(r.weather)parts.push('天气 '+r.weather);
-    if(ds&&ds.rate!=null)parts.push('动态毛利率 '+ds.rate+'%');
-    return `<div class="item"><div><div class="nm">${r.date} ${weekLabel(r.date)}</div><div class="sub">${parts.length?parts.join(' · '):'—'}</div></div><div class="val">${money(r.revenue)} 元</div></div>`;
+    const w=r.weather?(' · 天气 '+r.weather):'';
+    return `<div class="item"><div><div class="nm">${r.date} ${weekLabel(r.date)}</div><div class="sub">${w||'—'}</div></div><div class="val">${money(r.revenue)} 元</div></div>`;
   }).join('');
-}
-/* ============ 动态数据：每天各产品卖出份数 ============ */
-/* 可录动态的产品：成本卡里已填售价、有单份成本的产品 */
-function dynCards(){
-  return (S.costCards||[]).filter(function(c){
-    const s=cardStats(c);
-    return s.sale!=null&&s.unit!=null;
-  });
-}
-/* 兼容三种存法：数字（早期只记售卖量，按做多少卖多少算）、{make,sell}、空 */
-function dynQtyOf(v){
-  if(v==null)return {make:0,sell:0};
-  if(typeof v==='number'){const q=Math.max(Number(v)||0,0);return {make:q,sell:q};}
-  const mk=Math.max(Number(v.make)||0,0), sl=Math.max(Number(v.sell)||0,0);
-  return {make:Math.max(mk,sl),sell:sl};
-}
-/* 汇总：收入按售卖量、成本按制作量（没卖完的算损耗），差额就是当天真实毛利 */
-function dynSum(map){
-  let sale=0,cost=0,qty=0,makeQty=0,leftQty=0,leftCost=0,pcs=0;
-  dynCards().forEach(function(c){
-    const o=dynQtyOf(map&&map[c.id]);
-    if(!(o.make>0||o.sell>0))return;
-    const s=cardStats(c);
-    const left=Math.max(o.make-o.sell,0);
-    sale+=s.sale*o.sell; cost+=s.unit*o.make;
-    qty+=o.sell; makeQty+=o.make; leftQty+=left; leftCost+=s.unit*left; pcs++;
-  });
-  const gross=sale-cost;
-  return {sale:Math.round(sale*100)/100,cost:Math.round(cost*100)/100,gross:Math.round(gross*100)/100,
-    qty:qty,makeQty:makeQty,leftQty:leftQty,leftCost:Math.round(leftCost*100)/100,pcs:pcs,
-    rate:sale>0?Math.round(gross/sale*1000)/10:null};
-}
-function dynMapFromForm(){
-  const out={};
-  document.querySelectorAll('#dynList .dyn-row').forEach(function(row){
-    const id=row.dataset.card; if(!id)return;
-    const mk=row.querySelector('.dynMake'), sl=row.querySelector('.dynSell');
-    const m=Number(mk&&mk.value)||0, s=Number(sl&&sl.value)||0;
-    if(m>0||s>0)out[id]={make:Math.max(m,s),sell:s};
-  });
-  return out;
-}
-/* 某月已保存的运营开支（按月份取，没填的月份就是 0） */
-function costOfMonth(month){
-  const k=month||costMonth||curMonthStr();
-  const map=S.costByMonth||{};
-  return map[k]||{};
-}
-/* 某月动态开支合计：房租＋水电＋人工＋物流＋其它；日报、CSV、保本点都调这个 */
-function fixedMonthAmount(month){
-  const c=costOfMonth(month);
-  const labor=costLabor(month);
-  return Math.round(((Number(c.rent)||0)+(Number(c.water)||0)+labor+(Number(c.logistics)||0)+(Number(c.other)||0))*100)/100;
-}
-function dynRowHtml(c,s,mk,sl){
-  return '<div class="dyn-row" data-card="'+c.id+'">'+
-    '<div class="dn"><div class="nm">'+escHtml(c.name)+'</div><div class="mini">'+money(s.sale)+' 元/'+escHtml(c.unit||'份')+' · 成本 '+r3(s.unit)+'</div></div>'+
-    '<input type="number" class="dynMake" inputmode="decimal" min="0" step="1" value="'+(mk>0?mk:'')+'" placeholder="0">'+
-    '<input type="number" class="dynSell" inputmode="decimal" min="0" step="1" value="'+(sl>0?sl:'')+'" placeholder="0">'+
-    '<button type="button" class="dyn-del" title="去掉这一项">×</button>'+
-  '</div>';
-}
-/* 下拉里只放还没加进来的产品，全部加过就禁用 */
-function dynPickOptions(){
-  const sel=$('dynPick'); if(!sel)return;
-  const used={};
-  document.querySelectorAll('#dynList .dyn-row').forEach(function(r){used[r.dataset.card]=1;});
-  const left=dynCards().filter(function(c){return !used[c.id];});
-  sel.innerHTML=left.length
-    ? left.map(function(c){return '<option value="'+c.id+'">'+escHtml(c.name)+'</option>';}).join('')
-    : '<option value="">（产品都已列出）</option>';
-  const btn=$('dynAddBtn'); if(btn)btn.disabled=!left.length;
-}
-function dynAddRow(){
-  const sel=$('dynPick'); if(!sel||!sel.value)return;
-  const c=dynCards().find(function(x){return x.id===sel.value;}); if(!c)return;
-  const box=$('dynList'); if(!box)return;
-  const mk=Number($('dynNewMake')&&$('dynNewMake').value)||0;
-  const sl=Number($('dynNewSell')&&$('dynNewSell').value)||0;
-  if(!(mk>0||sl>0)){toast('填一下制作量或售卖量');return;}
-  if(!box.querySelector('.dyn-row'))box.innerHTML='';
-  box.insertAdjacentHTML('beforeend',dynRowHtml(c,cardStats(c),mk,sl));
-  if($('dynNewMake'))$('dynNewMake').value='';
-  if($('dynNewSell'))$('dynNewSell').value='';
-  dynPickOptions(); renderDynStat();
-}
-function renderDyn(date){
-  const box=$('dynList'); if(!box)return;
-  const ds=dynCards();
-  const rec=S.records.find(function(r){return r.date===date;});
-  const saved=(rec&&rec.dyn)?rec.dyn:{};
-  if(!ds.length){
-    box.innerHTML='<div class="mini">还没有可统计的产品：先到「成本卡」给产品填好售价，成本和毛利率会自动带出来。</div>';
-  }else{
-    const rows=ds.filter(function(c){const o=dynQtyOf(saved[c.id]);return o.make>0||o.sell>0;});
-    box.innerHTML=rows.length
-      ? rows.map(function(c){const o=dynQtyOf(saved[c.id]);return dynRowHtml(c,cardStats(c),o.make,o.sell);}).join('')
-      : '<div class="mini" style="padding:4px 0">还没加产品：在上面选产品、填制作量和售卖量，点「加上这一项」。</div>';
-  }
-  renderDynStat(); dynPickOptions();
-}
-/* 产品贡献排名：按销量或销售额排，带占比 */
-let rankBy='qty';
-function renderRank(){
-  const box=$('rankList'); if(!box)return;
-  const map=dynMapFromForm();
-  const rows=[];
-  dynCards().forEach(function(c){
-    const o=dynQtyOf(map[c.id]);
-    if(!(o.sell>0))return;
-    const s=cardStats(c);
-    rows.push({name:c.name,unit:c.unit||'份',qty:o.sell,amt:Math.round(s.sale*o.sell*100)/100});
-  });
-  const key=rankBy==='amt'?'amt':'qty';
-  rows.sort(function(a,b){return b[key]-a[key];});
-  if(!rows.length){box.innerHTML='<div class="mini">填上售卖量后，这里按销量或销售额排出各产品的贡献。</div>';return;}
-  const total=rows.reduce(function(a,r){return a+r[key];},0);
-  const max=rows[0][key]||0;
-  box.innerHTML=rows.map(function(r,i){
-    const pct=total>0?Math.round(r[key]/total*1000)/10:0;
-    const w=max>0?Math.max(Math.round(r[key]/max*100),2):0;
-    const val=rankBy==='amt'?(money(r.amt)+' 元'):(r.qty+' '+r.unit);
-    return '<div class="rank-row"><div class="rk">'+(i+1)+'</div>'+
-      '<div class="rb"><div class="rn">'+escHtml(r.name)+'</div><div class="rbar"><i style="width:'+w+'%"></i></div></div>'+
-      '<div class="rv">'+val+'<span class="mini">'+pct+'%</span></div></div>';
-  }).join('');
-}
-/* 今日动态盈利：毛利率来自单品加权；盈亏 = 营业额基数×毛利率 − 月固定开支÷30 */
-function renderDynStat(){
-  const box=$('dynStat'); if(!box)return;
-  const sum=dynSum(dynMapFromForm());
-  const dstr=($('fDate')&&$('fDate').value)||todayStr();
-  const fixedM=fixedMonthAmount(dstr.slice(0,7));
-  const dayFixed=Math.round(fixedM/30*100)/100;
-  if(!sum.makeQty&&!sum.qty){
-    box.innerHTML='<div class="mini">上面填上制作量和售卖量，这里立刻算出当天的动态毛利率和盈亏。</div>';
-    renderRank();
-    return;
-  }
-  const rev=Number($('fRev').value)||0;
-  const base=rev>0?rev:sum.sale;
-  const grossOnBase=(rev>0&&Math.abs(rev-sum.sale)>0.5)
-    ? (sum.rate!=null?Math.round(base*sum.rate/100*100)/100:null)
-    : (sum.qty>0?sum.gross:null);
-  /* 一份没卖出去：收入为 0，制作成本全记损耗 */
-  const allLoss=sum.rate==null&&sum.qty<=0&&sum.cost>0;
-  const profit=allLoss?Math.round((-sum.cost-dayFixed)*100)/100:(grossOnBase!=null?Math.round((grossOnBase-dayFixed)*100)/100:null);
-  const pos=profit!=null&&profit>=0;
-  const baseNote=(rev>0&&Math.abs(rev-sum.sale)>0.5)
-    ? ('按日报总营业额 '+money(rev)+' 元算；售卖收入 '+money(sum.sale)+' 元 · 制作成本 '+money(sum.cost)+' 元（'+sum.pcs+' 个单品）')
-    : ('售卖收入 '+money(sum.sale)+' 元 − 制作成本 '+money(sum.cost)+' 元（'+sum.pcs+' 个单品）');
-  const fixedNote=fixedM>0
-    ? ('当日动态开支 '+money(dayFixed))
-    : '当日动态开支 0（该月运营成本还没填）';
-  const grossLabel=(rev>0&&Math.abs(rev-sum.sale)>0.5)?'营业额毛利':'售卖毛利';
-  box.innerHTML=
-    '<div class="item"><div><div class="nm">动态毛利率</div><div class="mini">'+baseNote+'</div></div><div class="val" style="color:var(--accent)">'+(sum.rate==null?'—':sum.rate+'%')+'</div></div>'+
-    '<div class="item"><div><div class="nm">动态盈亏</div><div class="mini">'+(allLoss?'全部损耗 '+money(sum.cost)+' 元':grossLabel+' '+(grossOnBase==null?'—':money(grossOnBase)+' 元'))+' − '+fixedNote+'</div></div><div class="val" style="color:'+(pos?'var(--ok)':'var(--warn)')+'">'+(profit==null?'—':(pos?'+':'')+money(profit)+' 元')+'</div></div>'+
-    '<div class="mini" style="padding-top:8px">制作 '+sum.makeQty+' 份 · 售卖 '+sum.qty+' 份 · 剩余 '+sum.leftQty+' 份（损耗 '+money(sum.leftCost)+' 元）</div>'+
-    '<div class="mini" style="padding-top:6px;border-top:1px dashed var(--line)">当日动态开支 = 运营成本页当月动态开支 ÷ 30，现为 '+money(fixedM)+' ÷ 30</div>';
-  renderRank();
 }
 function submitDaily(){
   const date=$('fDate').value;
@@ -467,87 +292,76 @@ function submitDaily(){
   if(date>todayStr()){toast('不能填未来日期');return;}
   const rev=Number($('fRev').value);
   if(!rev||rev<=0){toast('总金额还没填');$('fRev').focus();return;}
-  const dyn=dynMapFromForm();
-  const rec={date:date,revenue:rev,weather:$('fWeather').value.trim(),dyn:dyn};
+  const rec={date:date,revenue:rev,weather:$('fWeather').value.trim(),note:$('fNote').value.trim()};
   S.records=S.records.filter(r=>r.date!==date);
   S.records.push(rec);
-  const ds=dynSum(dyn);
-  logAdd('daily','总营业额 '+money(rev)+' 元',(rec.weather?('天气 '+rec.weather):'')+(ds.makeQty?(' · 制作 '+ds.makeQty+' 份 / 售卖 '+ds.qty+' 份 / 动态毛利率 '+(ds.rate==null?'—':ds.rate+'%')):' · 未填制作量'));
+  logAdd('daily','总营业额 '+money(rev)+' 元',(rec.weather?('天气 '+rec.weather):'')+(rec.note?(' · 总结 '+rec.note):''));
   save(); toast('已保存 '+date+' 的日报'); loadDailyForm(); renderRecent(); renderRecords(); if(curView==='log')renderLog();
 }
 
 /* ============ 运营成本与盈亏平衡 ============ */
 function costNum(id){const v=Number($(id).value);return isNaN(v)?0:v;}
 /* 人工费模式：auto=人员模块自动汇总；manual=运营成本页手填总额（各店可只填总额，不必逐人录工资） */
-function laborIsManual(){return S.costMode==='manual';}
+function laborIsManual(){return !!S.cost&&S.cost.laborMode==='manual';}
 function costCalc(){
   const rent=costNum('cRent'), water=costNum('cWater'), logistics=costNum('cLogistics'), other=costNum('cOther');
-  const labor=laborIsManual()?costNum('cLabor'):staffFixedTotal(costMonth);
+  const labor=laborIsManual()?costNum('cLabor'):staffFixedTotal(staffMonth);
   const om=overallMargin();
   const margin=om.rate;
   const fixed=Math.round((rent+water+labor+logistics+other)*100)/100;
   const m=margin!=null?margin/100:0;
   const beMonth=(m>0)?Math.round(fixed/m*100)/100:0;
   const beDay=Math.round(beMonth/30*100)/100;
-  return {rent,water,labor,logistics,other,margin,fixed,beMonth,beDay,marginSrc:om.src,marginDays:om.n};
+  return {rent,water,labor,logistics,other,margin,fixed,beMonth,beDay};
 }
 function renderCost(){
-  if(!costMonth)costMonth=curMonthStr();
-  const mon=$('costMonth'); if(mon)mon.value=costMonth;
-  const c=costOfMonth(costMonth);
-  $('cRent').value=c.rent!=null?c.rent:'';
-  $('cWater').value=c.water!=null?c.water:'';
+  $('cRent').value=S.cost.rent!=null?S.cost.rent:'';
+  $('cWater').value=S.cost.water!=null?S.cost.water:'';
   const manual=laborIsManual();
   const lab=$('cLabor');
   if(lab){
     lab.readOnly=!manual;
-    lab.value=manual?(c.laborManual!=null?c.laborManual:''):staffFixedTotal(costMonth);
+    lab.value=manual?(S.cost.laborManual!=null?S.cost.laborManual:''):staffFixedTotal(staffMonth);
     lab.placeholder=manual?'填当月人工总额':'取自人员模块';
   }
   document.querySelectorAll('[data-labormode]').forEach(b=>b.classList.toggle('on',(b.dataset.labormode==='manual')===manual));
   const tip=$('cLaborTip');
-  if(tip)tip.textContent=manual?'手填总额优先，人员模块可以不录工资':'自动取人员模块 '+costMonth+' 的固定工资合计';
-  $('cLogistics').value=c.logistics!=null?c.logistics:'';
-  $('cOther').value=c.other!=null?c.other:'';
+  if(tip)tip.textContent=manual?'手填总额优先，人员模块可以不录工资':'自动取人员模块的固定工资合计';
+  $('cLogistics').value=S.cost.logistics!=null?S.cost.logistics:'';
+  $('cOther').value=S.cost.other!=null?S.cost.other:'';
   drawCost();
 }
 function drawCost(){
   const c=costCalc();
   const rateTxt=c.margin==null?'<span class="mini">待成本卡定价</span>':c.margin+'%';
-  const rateSub=c.margin==null?'':(c.marginSrc==='dyn'?('按 '+c.marginDays+' 天单品销量加权'):'按成本卡定价，还没录单品销量');
   const hasBe=c.margin!=null&&c.margin>0;
   const beTxt=hasBe?money(c.beMonth)+' 元 / 月':'<span class="mini">—</span>';
   const beDayTxt=hasBe?money(c.beDay)+' 元 / 天':'<span class="mini">—</span>';
   $('costResult').innerHTML=
-    `<div class="item"><div class="nm">月动态开支合计</div><div class="val">${money(c.fixed)} 元 / 月</div></div>
-     <div class="item"><div style="min-width:0"><div class="nm">综合毛利率</div><div class="mini">${rateSub}</div></div><div class="val">${rateTxt}</div></div>
+    `<div class="item"><div class="nm">月固定开支合计</div><div class="val">${money(c.fixed)} 元 / 月</div></div>
+     <div class="item"><div class="nm">综合毛利率</div><div class="val">${rateTxt}</div></div>
      <div class="item"><div class="nm">月保本营业额</div><div class="val">${beTxt}</div></div>
      <div class="item"><div class="nm">日均盈亏平衡点</div><div class="val" style="color:var(--accent)">${beDayTxt}</div></div>`;
 }
 function submitCost(){
   const rent=costNum('cRent'), water=costNum('cWater'), logistics=costNum('cLogistics'), other=costNum('cOther');
   const manual=laborIsManual();
-  const labor=manual?costNum('cLabor'):staffFixedTotal(costMonth);
+  const labor=manual?costNum('cLabor'):staffFixedTotal(staffMonth);
   const om=overallMargin();
-  const ym=costMonth||curMonthStr();
-  S.costByMonth=S.costByMonth||{};
-  S.costByMonth[ym]={rent:rent||null,water:water||null,laborManual:manual?(labor||null):null,logistics:logistics||null,other:other||null};
-  logAdd('cost','更新 '+ym+' 月度动态开支','房租（含物业） '+money(rent)+' · 水电 '+money(water)+' · 人工（'+(manual?'手填总额':'人员固定工资')+'） '+money(labor)+' · 物流 '+money(logistics)+' · 其它 '+money(other)+' · 综合毛利率 '+(om.rate==null?'待定价':om.rate+'%'));
-  save(); drawCost(); toast('已保存 '+ym+' 的开支');
+  S.cost={rent:rent||null,water:water||null,labor:labor||null,laborMode:manual?'manual':'auto',laborManual:manual?(labor||null):(S.cost.laborManual!=null?S.cost.laborManual:null),logistics:logistics||null,other:other||null,margin:om.rate};
+  logAdd('cost','更新月度成本设置','房租（含物业） '+money(rent)+' · 水电 '+money(water)+' · 人工（'+(manual?'手填总额':'人员固定工资')+'） '+money(labor)+' · 物流 '+money(logistics)+' · 其它 '+money(other)+' · 综合毛利率 '+(om.rate==null?'待定价':om.rate+'%'));
+  save(); drawCost(); toast('已保存成本设置');
 }
 /* 切换「按人员自动 / 手填总额」：切到手填时把当前人员合计带进输入框，改个数字就行 */
 function switchLaborMode(mode){
   const manual=mode==='manual';
   if(manual&&!laborIsManual()){
-    const cur=staffFixedTotal(costMonth);
-    const ym=costMonth||curMonthStr();
-    const c0=costOfMonth(ym);
-    if(c0.laborManual==null&&cur>0){
-      S.costByMonth=S.costByMonth||{};
-      S.costByMonth[ym]=Object.assign({},c0,{laborManual:Math.round(cur*100)/100});
-    }
+    const cur=staffFixedTotal(staffMonth);
+    S.cost.laborMode='manual';
+    S.cost.laborManual=cur>0?Math.round(cur*100)/100:null;
+  }else{
+    S.cost.laborMode=manual?'manual':'auto';
   }
-  S.costMode=manual?'manual':'auto';
   save(); renderCost();
   toast(manual?'已切换手填总额，可直接填当月人工':'已切回按人员自动汇总');
 }

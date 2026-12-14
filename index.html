@@ -103,36 +103,6 @@ nav.tabs{position:sticky;top:52px;z-index:19;background:rgba(251,249,245,.95);ba
   .price-head{grid-template-columns:minmax(0,1fr) 70px 76px;gap:8px;padding:0 8px 7px}
 }
 .mini{font-size:12px;color:var(--ink-3)}
-/* 动态数据：每天各产品制作量与售卖量 */
-.dyn-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}
-.dyn-add .dyn-sel{grid-column:1/-1;width:100%;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px}
-.dyn-add .dyn-num{height:36px;padding:0 8px;text-align:right}
-.dyn-add .dyn-addbtn{grid-column:1/-1;height:36px}
-.dyn-head{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 26px;gap:8px;padding:0 0 6px;font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--line)}
-.dyn-head>span:nth-child(2),.dyn-head>span:nth-child(3){text-align:right}
-.dyn-row{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 26px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
-.dyn-row .dyn-del{border:0;background:transparent;color:var(--ink-3);font-size:17px;line-height:1;padding:0;cursor:pointer}
-.dyn-row .dyn-del:hover{color:var(--warn)}
-.dyn-row:last-child{border-bottom:0}
-.dyn-row .dn{min-width:0}
-.dyn-row .dn .nm{font-weight:600}
-.dyn-row input{width:100%;min-width:0;height:34px;padding:0 6px;text-align:right}
-@media(min-width:700px){
-  .dyn-head,.dyn-row{grid-template-columns:minmax(0,1fr) 96px 96px 26px}
-}
-.rank-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 2px;padding-top:10px;border-top:1px dashed var(--line);font-weight:700;font-size:14px}
-.rank-tabs{display:flex;gap:6px}
-.rank-tabs button{font-size:12px;padding:4px 10px;border:1px solid var(--line);background:#fff;border-radius:999px;color:var(--ink-3);cursor:pointer}
-.rank-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.rank-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
-.rank-row:last-child{border-bottom:0}
-.rank-row .rk{font-size:12px;color:var(--ink-3);font-weight:700;text-align:center}
-.rank-row .rn{font-size:13px;font-weight:600}
-.rank-row .rbar{height:5px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}
-.rank-row .rbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
-.rank-row .rv{text-align:right;font-weight:700;font-size:13px;white-space:nowrap}
-.rank-row .rv .mini{display:block;font-weight:400}
-#dynStat .val{white-space:nowrap}
 .combo{position:relative}
 .combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:220px;overflow-y:auto;padding:4px 0}
 .combo-list .opt{padding:9px 12px;cursor:pointer;font-size:14px}
@@ -209,7 +179,7 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <!-- ===== 视图：今日日报 ===== -->
 <section id="view-daily">
-  <h1 class="title">今日日报<span>总金额 + 星期天气 + 单品销量</span></h1>
+  <h1 class="title">今日日报<span>总金额 + 星期天气 + 一句话总结</span></h1>
   <div class="card">
     <div class="row two">
       <div class="field"><label>营业日期（可补填昨天或之前）</label><input type="date" id="fDate"></div>
@@ -221,24 +191,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
     </div>
   </div>
   <div class="card">
-    <h2>动态数据</h2>
-    <p class="hint" style="margin-top:4px">从下拉里选产品，填当天制作量和售卖量，点「加上这一项」；卖不完的部分按损耗计入成本。售价和单份成本取自成本卡，成本卡改了这里自动跟着变。</p>
-    <div class="dyn-add">
-      <select id="dynPick" class="dyn-sel"></select>
-      <input type="number" id="dynNewMake" class="dyn-num" inputmode="decimal" min="0" step="1" placeholder="制作量">
-      <input type="number" id="dynNewSell" class="dyn-num" inputmode="decimal" min="0" step="1" placeholder="售卖量">
-      <button type="button" class="btn dyn-addbtn" id="dynAddBtn">加上这一项</button>
+    <div class="field">
+      <label>今日总结（可选）</label>
+      <textarea id="fNote" placeholder="今天的情况、异常、明天要注意的事"></textarea>
     </div>
-    <div class="dyn-head"><span>产品</span><span>制作</span><span>售卖</span><span></span></div>
-    <div class="list" id="dynList"></div>
-    <div class="rank-head"><span>产品贡献排名</span><div class="rank-tabs"><button type="button" class="on" data-rank="qty">按销量</button><button type="button" data-rank="amt">按销售额</button></div></div>
-    <div class="list" id="rankList"></div>
     <div style="margin-top:12px"><button class="btn" id="btnSave" type="button">保存今天的日报</button></div>
     <p class="hint" style="margin-top:10px">数据只存在这台设备上；同一天再存会覆盖原有记录。</p>
-  </div>
-  <div class="card">
-    <h2>今日动态盈利</h2>
-    <div class="list" id="dynStat"></div>
   </div>
   <div class="card">
     <h2>最近 7 天</h2>
@@ -360,11 +318,10 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <!-- ===== 视图：运营成本 ===== -->
 <section id="view-cost" hidden>
-  <h1 class="title">运营成本<span>按月记动态开支，按单品销量算每天保本营业额</span></h1>
+  <h1 class="title">运营成本<span>固定开支，按成本卡实际综合毛利率算每天保本营业额</span></h1>
   <div class="card">
-    <h2>月度动态开支（元 / 月）</h2>
-    <div class="field" style="max-width:240px;margin:6px 0 2px"><label>核算月份（可切换任意月份）</label><input type="month" id="costMonth"></div>
-    <p class="hint">每个月的开支单独记，切换月份就看到那个月填的数。房租（含物业费）、水电费、物流费、其它按当月实际填。人工费两种填法：默认按人员模块自动汇总（全职底薪扣缺勤款＋兼职时薪×工时或日薪×出勤天数）；人员没录工资，就切到「手填总额」直接填当月人工合计。提成不计入保本开支。数字只存在这台设备</p>
+    <h2>月度固定开支（元 / 月）</h2>
+    <p class="hint">房租（含物业费）、水电费、物流费、其它按月填写。人工费两种填法：默认按人员模块自动汇总（全职底薪扣缺勤款＋兼职时薪×工时或日薪×出勤天数）；不想逐人录工资，就切到「手填总额」直接填当月人工合计。提成不计入保本固定成本。数字只存在这台设备</p>
     <div class="row two">
       <div class="field"><label>房租（含物业费）</label><input type="number" id="cRent" inputmode="decimal" placeholder="0"></div>
       <div class="field"><label>水电费</label><input type="number" id="cWater" inputmode="decimal" placeholder="0"></div>
@@ -387,7 +344,7 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
   <div class="card">
     <h2>盈亏平衡点</h2>
     <div class="list" id="costResult"></div>
-    <p class="hint" style="margin-top:10px">测算口径：综合毛利率优先按「今日日报 → 动态数据」里已录的单品销量加权（毛利额 ÷ 销售额），还没录销量时退回成本卡已定价产品的金额加权毛利；月保本营业额 = 当月动态开支 ÷ 综合毛利率，日均保本 = 月保本营业额 ÷ 30 天。</p>
+    <p class="hint" style="margin-top:10px">测算口径：综合毛利率取成本卡已定价产品的金额加权毛利（毛利额合计 ÷ 售价合计）；月保本营业额 = 月固定开支 ÷ 综合毛利率，日均保本 = 月保本营业额 ÷ 30 天。产品还没定价时，保本额暂不显示。</p>
   </div>
 </section>
 
@@ -610,12 +567,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261214e"></script>
-<script src="cards-b.js?v=20261214e"></script>
-<script src="app1.js?v=20261214e"></script>
-<script src="app2.js?v=20261214e"></script>
-<script src="app3.js?v=20261214e"></script>
-<script src="app5.js?v=20261214e"></script>
-<script src="app4.js?v=20261214e"></script>
+<script src="cards-a.js?v=20261214f"></script>
+<script src="cards-b.js?v=20261214f"></script>
+<script src="app1.js?v=20261214f"></script>
+<script src="app2.js?v=20261214f"></script>
+<script src="app3.js?v=20261214f"></script>
+<script src="app5.js?v=20261214f"></script>
+<script src="app4.js?v=20261214f"></script>
 </body>
 </html>
