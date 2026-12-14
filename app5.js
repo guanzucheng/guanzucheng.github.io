@@ -47,7 +47,7 @@ function costLabor(){
   if(c.laborMode==='manual'){const v=Number(c.laborManual);return isFinite(v)?Math.round(v*100)/100:0;}
   return staffFixedTotal(staffMonth);
 }
-/* 月保本营业额：固定开支 ÷ 成本卡实际综合毛利率（与运营成本页同口径） */
+/* 月保本营业额：固定开支 ÷ 综合毛利率（优先每天单品销量的动态加权，未录时回退成本卡定价） */
 function beMonthly(){
   const c=S.cost||{};
   const fixed=(Number(c.rent)||0)+(Number(c.water)||0)+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);

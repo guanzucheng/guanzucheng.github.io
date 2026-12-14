@@ -74,8 +74,15 @@ function csvEscape(v){
 }
 function expJson(){download('门店数据备份-'+todayStr()+'.json',JSON.stringify(S,null,2),'application/json');toast('已导出 JSON');}
 function expCsv(){
-  const head=['日期','星期','天气','总营业额'];
-  const rows=S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,weekLabel(r.date),r.weather||'',r.revenue]);
+  const head=['日期','星期','天气','总营业额','单品销售额','动态毛利率%','毛利额','当日固定开支','动态盈亏'];
+  const dayFixed=Math.round(fixedMonthAmount()/30*100)/100;
+  const rows=S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{
+    const ds=r.dyn?dynSum(r.dyn):null;
+    const rate=(ds&&ds.rate!=null)?ds.rate:'';
+    const gross=rate!==''?Math.round((Number(r.revenue)||0)*rate/100*100)/100:'';
+    const profit=gross!==''?Math.round((gross-dayFixed)*100)/100:'';
+    return [r.date,weekLabel(r.date),r.weather||'',r.revenue,(ds?ds.sale:''),rate,gross,(gross!==''?dayFixed:''),profit];
+  });
   const csv=[head].concat(rows).map(r=>r.map(csvEscape).join(',')).join('\n');
   download('门店日报-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');toast('已导出日报 CSV');
 }
@@ -172,16 +179,33 @@ function cardStats(card){
 function isShopCard(c){ return !!c && c.source==='shop'; }
 function shopUnitOfPu(pu){ return String(pu||'').replace(/^元\//,'').trim(); }
 function escHtml(s){return String(s==null?'':s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-/* 综合毛利：金额加权（各产品各卖一份的混合口径），只统计已定价产品 */
-function overallMargin(){
+/* 成本卡口径毛利：各品类各卖一份的假设，只用于定价页展示 */
+function cardMargin(){
   const cards=S.costCards||[];
   let sale=0, gross=0, n=0;
   cards.forEach(function(c){
     const s=cardStats(c);
     if(s.sale!=null && s.gross!=null){ sale+=s.sale; gross+=s.gross; n++; }
   });
-  if(sale<=0) return {n:n, sale:0, gross:0, rate:null};
-  return {n:n, sale:Math.round(sale*100)/100, gross:Math.round(gross*100)/100, rate:Math.round(gross/sale*1000)/10};
+  if(sale<=0) return {n:0, sale:0, gross:0, rate:null, src:'none'};
+  return {n:n, sale:Math.round(sale*100)/100, gross:Math.round(gross*100)/100, rate:Math.round(gross/sale*1000)/10, src:'card'};
+}
+/* 动态毛利率：把录了单品销量的日期累计加权（销售额=售价×份数，毛利=单份毛利×份数） */
+function dynOverall(){
+  let sale=0,gross=0,days=0;
+  (S.records||[]).forEach(function(r){
+    if(!r.dyn)return;
+    const m=dynSum(r.dyn);
+    if(m.sale>0){sale+=m.sale;gross+=m.gross;days++;}
+  });
+  if(sale<=0)return {days:0,sale:0,gross:0,rate:null};
+  return {days:days,sale:Math.round(sale*100)/100,gross:Math.round(gross*100)/100,rate:Math.round(gross/sale*1000)/10};
+}
+/* 综合毛利：优先按每天动态销量的真实结构；还没录动态数据时回退成本卡假设 */
+function overallMargin(){
+  const d=dynOverall();
+  if(d.rate!=null)return {n:d.days,sale:d.sale,gross:d.gross,rate:d.rate,src:'dyn'};
+  return cardMargin();
 }
 
 function renderCards(){
@@ -255,7 +279,7 @@ function renderCards(){
     : '单价按当地进价修改；配方用量与总部保持一致、不可改；金额、单份成本、毛利与毛利率自动重算。水、大料等没有单价的项按固定分摊金额计算。';
 
   /* 产品定价清单：与卡片内售价框同源，改一处两处同步 */
-  const om=overallMargin();
+  const om=cardMargin();
   const priceRowsHtml=cards.map(function(c){
     const s=cardStats(c);
     const active=c.id===card.id;
@@ -268,7 +292,7 @@ function renderCards(){
   }).join('');
   const omHtml=om.rate==null
     ? '<div class="mini" style="margin-top:8px">还没有已定价产品，先在上面填售价。</div>'
-    : '<div class="item" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><div style="min-width:0"><div class="nm">综合毛利（已定价 '+om.n+' 项）</div><div class="mini">总售价 '+money(om.sale)+' 元 · 毛利额 '+money(om.gross)+' 元</div></div><div class="val" style="color:var(--accent);font-weight:700">'+om.rate+'%</div></div>';
+    : '<div class="item" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><div style="min-width:0"><div class="nm">成本卡毛利（已定价 '+om.n+' 项）</div><div class="mini">总售价 '+money(om.sale)+' 元 · 毛利额 '+money(om.gross)+' 元</div></div><div class="val" style="color:var(--accent);font-weight:700">'+om.rate+'%</div></div>';
 
   box.innerHTML=
     '<div class="seg" style="margin:0 0 12px">'+
@@ -445,6 +469,8 @@ function renderAll(){
 }
 
 $('btnSave').onclick=submitDaily;
+$('fRev').oninput=function(){renderDynStat();};
+$('dynList').addEventListener('input',function(e){if(e.target&&e.target.classList.contains('dynQty'))renderDynStat();});
 $('fDate').onchange=loadDailyForm;
 $('ckDate').onchange=()=>{$('ckTitle').textContent=ckTitleFor($('ckDate').value);};
 $('btnStock').onclick=stockApply;
