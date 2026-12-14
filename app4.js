@@ -74,14 +74,15 @@ function csvEscape(v){
 }
 function expJson(){download('门店数据备份-'+todayStr()+'.json',JSON.stringify(S,null,2),'application/json');toast('已导出 JSON');}
 function expCsv(){
-  const head=['日期','星期','天气','总营业额','单品销售额','动态毛利率%','毛利额','当日固定开支','动态盈亏'];
+  const head=['日期','星期','天气','总营业额','制作份数','售卖份数','剩余份数','售卖收入','制作成本','损耗金额','动态毛利率%','毛利额','当日固定开支','动态盈亏'];
   const dayFixed=Math.round(fixedMonthAmount()/30*100)/100;
   const rows=S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{
     const ds=r.dyn?dynSum(r.dyn):null;
     const rate=(ds&&ds.rate!=null)?ds.rate:'';
-    const gross=rate!==''?Math.round((Number(r.revenue)||0)*rate/100*100)/100:'';
+    const rev=Number(r.revenue)||0;
+    const gross=rate===''?'':((ds&&Math.abs(rev-ds.sale)<=0.5)?ds.gross:Math.round(rev*rate/100*100)/100);
     const profit=gross!==''?Math.round((gross-dayFixed)*100)/100:'';
-    return [r.date,weekLabel(r.date),r.weather||'',r.revenue,(ds?ds.sale:''),rate,gross,(gross!==''?dayFixed:''),profit];
+    return [r.date,weekLabel(r.date),r.weather||'',r.revenue,(ds?ds.makeQty:''),(ds?ds.qty:''),(ds?ds.leftQty:''),(ds?ds.sale:''),(ds?ds.cost:''),(ds?ds.leftCost:''),rate,gross,(gross!==''?dayFixed:''),profit];
   });
   const csv=[head].concat(rows).map(r=>r.map(csvEscape).join(',')).join('\n');
   download('门店日报-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');toast('已导出日报 CSV');
@@ -470,7 +471,7 @@ function renderAll(){
 
 $('btnSave').onclick=submitDaily;
 $('fRev').oninput=function(){renderDynStat();};
-$('dynList').addEventListener('input',function(e){if(e.target&&e.target.classList.contains('dynQty'))renderDynStat();});
+$('dynList').addEventListener('input',function(e){if(e.target&&(e.target.classList.contains('dynMake')||e.target.classList.contains('dynSell')))renderDynStat();});
 $('fDate').onchange=loadDailyForm;
 $('ckDate').onchange=()=>{$('ckTitle').textContent=ckTitleFor($('ckDate').value);};
 $('btnStock').onclick=stockApply;

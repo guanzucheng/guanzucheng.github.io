@@ -103,13 +103,17 @@ nav.tabs{position:sticky;top:52px;z-index:19;background:rgba(251,249,245,.95);ba
   .price-head{grid-template-columns:minmax(0,1fr) 70px 76px;gap:8px;padding:0 8px 7px}
 }
 .mini{font-size:12px;color:var(--ink-3)}
-/* 动态数据：每天各产品卖出份数 */
-.dyn-row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+/* 动态数据：每天各产品制作量与售卖量 */
+.dyn-head{display:grid;grid-template-columns:minmax(0,1fr) 66px 66px;gap:8px;padding:0 0 6px;font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.dyn-head>span:nth-child(2),.dyn-head>span:nth-child(3){text-align:right}
+.dyn-row{display:grid;grid-template-columns:minmax(0,1fr) 66px 66px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
 .dyn-row:last-child{border-bottom:0}
-.dyn-row .dn{flex:1;min-width:0}
+.dyn-row .dn{min-width:0}
 .dyn-row .dn .nm{font-weight:600}
-.dyn-row input{width:74px;flex:0 0 auto;height:34px;padding:0 8px;text-align:right}
-.dyn-row .du{flex:0 0 auto;width:26px;color:var(--ink-3);font-size:12px}
+.dyn-row input{width:100%;min-width:0;height:34px;padding:0 6px;text-align:right}
+@media(min-width:700px){
+  .dyn-head,.dyn-row{grid-template-columns:minmax(0,1fr) 96px 96px}
+}
 #dynStat .val{white-space:nowrap}
 .combo{position:relative}
 .combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:220px;overflow-y:auto;padding:4px 0}
@@ -200,7 +204,8 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
   </div>
   <div class="card">
     <h2>动态数据</h2>
-    <p class="hint" style="margin-top:4px">按当天实际卖出份数填，没卖的留空。售价和单份成本取自成本卡，成本卡改了这里自动跟着变。</p>
+    <p class="hint" style="margin-top:4px">制作量填当天做出来的份数，售卖量填实际卖掉的份数；没卖完的部分按损耗计入成本。售价和单份成本取自成本卡，成本卡改了这里自动跟着变。</p>
+    <div class="dyn-head"><span>产品</span><span>制作</span><span>售卖</span></div>
     <div class="list" id="dynList"></div>
     <div style="margin-top:12px"><button class="btn" id="btnSave" type="button">保存今天的日报</button></div>
     <p class="hint" style="margin-top:10px">数据只存在这台设备上；同一天再存会覆盖原有记录。</p>
@@ -578,12 +583,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261214b"></script>
-<script src="cards-b.js?v=20261214b"></script>
-<script src="app1.js?v=20261214b"></script>
-<script src="app2.js?v=20261214b"></script>
-<script src="app3.js?v=20261214b"></script>
-<script src="app5.js?v=20261214b"></script>
-<script src="app4.js?v=20261214b"></script>
+<script src="cards-a.js?v=20261214c"></script>
+<script src="cards-b.js?v=20261214c"></script>
+<script src="app1.js?v=20261214c"></script>
+<script src="app2.js?v=20261214c"></script>
+<script src="app3.js?v=20261214c"></script>
+<script src="app5.js?v=20261214c"></script>
+<script src="app4.js?v=20261214c"></script>
 </body>
 </html>

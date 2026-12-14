@@ -297,24 +297,36 @@ function dynCards(){
     return s.sale!=null&&s.unit!=null;
   });
 }
-/* 按份数汇总：单品销售额、成本、毛利、毛利率 */
+/* 兼容三种存法：数字（早期只记售卖量，按做多少卖多少算）、{make,sell}、空 */
+function dynQtyOf(v){
+  if(v==null)return {make:0,sell:0};
+  if(typeof v==='number'){const q=Math.max(Number(v)||0,0);return {make:q,sell:q};}
+  const mk=Math.max(Number(v.make)||0,0), sl=Math.max(Number(v.sell)||0,0);
+  return {make:Math.max(mk,sl),sell:sl};
+}
+/* 汇总：收入按售卖量、成本按制作量（没卖完的算损耗），差额就是当天真实毛利 */
 function dynSum(map){
-  let sale=0,cost=0,qty=0,pcs=0;
+  let sale=0,cost=0,qty=0,makeQty=0,leftQty=0,leftCost=0,pcs=0;
   dynCards().forEach(function(c){
-    const q=Number(map&&map[c.id])||0;
-    if(!(q>0))return;
+    const o=dynQtyOf(map&&map[c.id]);
+    if(!(o.make>0||o.sell>0))return;
     const s=cardStats(c);
-    sale+=s.sale*q; cost+=s.unit*q; qty+=q; pcs++;
+    const left=Math.max(o.make-o.sell,0);
+    sale+=s.sale*o.sell; cost+=s.unit*o.make;
+    qty+=o.sell; makeQty+=o.make; leftQty+=left; leftCost+=s.unit*left; pcs++;
   });
   const gross=sale-cost;
   return {sale:Math.round(sale*100)/100,cost:Math.round(cost*100)/100,gross:Math.round(gross*100)/100,
-    qty:qty,pcs:pcs,rate:sale>0?Math.round(gross/sale*1000)/10:null};
+    qty:qty,makeQty:makeQty,leftQty:leftQty,leftCost:Math.round(leftCost*100)/100,pcs:pcs,
+    rate:sale>0?Math.round(gross/sale*1000)/10:null};
 }
 function dynMapFromForm(){
   const out={};
-  document.querySelectorAll('#dynList .dynQty').forEach(function(inp){
-    const q=Number(inp.value);
-    if(q>0)out[inp.dataset.card]=q;
+  document.querySelectorAll('#dynList .dyn-row').forEach(function(row){
+    const id=row.dataset.card; if(!id)return;
+    const mk=row.querySelector('.dynMake'), sl=row.querySelector('.dynSell');
+    const m=Number(mk&&mk.value)||0, s=Number(sl&&sl.value)||0;
+    if(m>0||s>0)out[id]={make:Math.max(m,s),sell:s};
   });
   return out;
 }
@@ -334,11 +346,11 @@ function renderDyn(date){
   }else{
     box.innerHTML=ds.map(function(c){
       const s=cardStats(c);
-      const q=Number(saved[c.id])||0;
-      return '<div class="dyn-row">'+
-        '<div class="dn"><div class="nm">'+escHtml(c.name)+'</div><div class="mini">'+money(s.sale)+' 元/'+escHtml(c.unit||'份')+' · 成本 '+r3(s.unit)+' · 毛利 '+money(s.gross)+'</div></div>'+
-        '<input type="number" class="dynQty" inputmode="decimal" min="0" step="1" data-card="'+c.id+'" value="'+(q>0?q:'')+'" placeholder="0">'+
-        '<span class="du">'+escHtml(c.unit||'份')+'</span>'+
+      const o=dynQtyOf(saved[c.id]);
+      return '<div class="dyn-row" data-card="'+c.id+'">'+
+        '<div class="dn"><div class="nm">'+escHtml(c.name)+'</div><div class="mini">'+money(s.sale)+' 元/'+escHtml(c.unit||'份')+' · 成本 '+r3(s.unit)+'</div></div>'+
+        '<input type="number" class="dynMake" inputmode="decimal" min="0" step="1" value="'+(o.make>0?o.make:'')+'" placeholder="0">'+
+        '<input type="number" class="dynSell" inputmode="decimal" min="0" step="1" value="'+(o.sell>0?o.sell:'')+'" placeholder="0">'+
       '</div>';
     }).join('');
   }
@@ -350,25 +362,31 @@ function renderDynStat(){
   const sum=dynSum(dynMapFromForm());
   const fixedM=fixedMonthAmount();
   const dayFixed=Math.round(fixedM/30*100)/100;
-  if(!sum.qty){
-    box.innerHTML='<div class="mini">上面填上卖出份数，这里立刻算出当天的动态毛利率和盈亏。</div>';
+  if(!sum.makeQty&&!sum.qty){
+    box.innerHTML='<div class="mini">上面填上制作量和售卖量，这里立刻算出当天的动态毛利率和盈亏。</div>';
     return;
   }
   const rev=Number($('fRev').value)||0;
   const base=rev>0?rev:sum.sale;
-  const gross=sum.rate!=null?Math.round(base*sum.rate/100*100)/100:null;
-  const profit=gross!=null?Math.round((gross-dayFixed)*100)/100:null;
+  const grossOnBase=(rev>0&&Math.abs(rev-sum.sale)>0.5)
+    ? (sum.rate!=null?Math.round(base*sum.rate/100*100)/100:null)
+    : (sum.qty>0?sum.gross:null);
+  /* 一份没卖出去：收入为 0，制作成本全记损耗 */
+  const allLoss=sum.rate==null&&sum.qty<=0&&sum.cost>0;
+  const profit=allLoss?Math.round((-sum.cost-dayFixed)*100)/100:(grossOnBase!=null?Math.round((grossOnBase-dayFixed)*100)/100:null);
   const pos=profit!=null&&profit>=0;
   const baseNote=(rev>0&&Math.abs(rev-sum.sale)>0.5)
-    ? '按日报总营业额 '+money(rev)+' 元算；单品销售额 '+money(sum.sale)+' 元（'+sum.pcs+' 个单品）'
-    : '按单品销售额 '+money(sum.sale)+' 元算（'+sum.pcs+' 个单品、'+sum.qty+' 份）';
+    ? ('按日报总营业额 '+money(rev)+' 元算；售卖收入 '+money(sum.sale)+' 元 · 制作成本 '+money(sum.cost)+' 元（'+sum.pcs+' 个单品）')
+    : ('售卖收入 '+money(sum.sale)+' 元 − 制作成本 '+money(sum.cost)+' 元（'+sum.pcs+' 个单品）');
   const fixedNote=fixedM>0
     ? ('当日固定 '+money(dayFixed))
     : '当日固定 0（运营成本还没填）';
+  const grossLabel=(rev>0&&Math.abs(rev-sum.sale)>0.5)?'营业额毛利':'售卖毛利';
   box.innerHTML=
     '<div class="item"><div><div class="nm">动态毛利率</div><div class="mini">'+baseNote+'</div></div><div class="val" style="color:var(--accent)">'+(sum.rate==null?'—':sum.rate+'%')+'</div></div>'+
-    '<div class="item"><div><div class="nm">动态盈亏</div><div class="mini">营业额毛利 '+(gross==null?'—':money(gross))+' − '+fixedNote+'</div></div><div class="val" style="color:'+(pos?'var(--ok)':'var(--warn)')+'">'+(profit==null?'—':(pos?'+':'')+money(profit)+' 元')+'</div></div>'+
-    '<div class="mini" style="padding-top:8px;border-top:1px dashed var(--line)">当日固定开支 = 运营成本页月固定开支 ÷ 30，现为 '+money(fixedM)+' ÷ 30</div>';
+    '<div class="item"><div><div class="nm">动态盈亏</div><div class="mini">'+(allLoss?'全部损耗 '+money(sum.cost)+' 元':grossLabel+' '+(grossOnBase==null?'—':money(grossOnBase)+' 元'))+' − '+fixedNote+'</div></div><div class="val" style="color:'+(pos?'var(--ok)':'var(--warn)')+'">'+(profit==null?'—':(pos?'+':'')+money(profit)+' 元')+'</div></div>'+
+    '<div class="mini" style="padding-top:8px">制作 '+sum.makeQty+' 份 · 售卖 '+sum.qty+' 份 · 剩余 '+sum.leftQty+' 份（损耗 '+money(sum.leftCost)+' 元）</div>'+
+    '<div class="mini" style="padding-top:6px;border-top:1px dashed var(--line)">当日固定开支 = 运营成本页月固定开支 ÷ 30，现为 '+money(fixedM)+' ÷ 30</div>';
 }
 function submitDaily(){
   const date=$('fDate').value;
@@ -381,7 +399,7 @@ function submitDaily(){
   S.records=S.records.filter(r=>r.date!==date);
   S.records.push(rec);
   const ds=dynSum(dyn);
-  logAdd('daily','总营业额 '+money(rev)+' 元',(rec.weather?('天气 '+rec.weather):'')+(ds.qty?(' · 单品 '+ds.qty+' 份 / 动态毛利率 '+ds.rate+'%'):' · 未填单品销量'));
+  logAdd('daily','总营业额 '+money(rev)+' 元',(rec.weather?('天气 '+rec.weather):'')+(ds.makeQty?(' · 制作 '+ds.makeQty+' 份 / 售卖 '+ds.qty+' 份 / 动态毛利率 '+(ds.rate==null?'—':ds.rate+'%')):' · 未填制作量'));
   save(); toast('已保存 '+date+' 的日报'); loadDailyForm(); renderRecent(); renderRecords(); if(curView==='log')renderLog();
 }
 
