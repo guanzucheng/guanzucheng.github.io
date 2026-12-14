@@ -1,0 +1,28 @@
+name: apply-month-cost
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch patch
+        run: |
+          set -e
+          curl -sSL -o /tmp/p.patch "https://aka.doubaocdn.com/s/OcXrjffxKy"
+          echo "4b6289dd657b3a72353a91cd1473c2e37359a4141a8557ab9ef1d2d7768433e7  /tmp/p.patch" | sha256sum -c -
+          wc -c /tmp/p.patch
+      - name: apply and push
+        run: |
+          set -e
+          git apply --verbose /tmp/p.patch
+          git config user.name "ysh-bot"
+          git config user.email "ysh-bot@users.noreply.github.com"
+          git rm --quiet .github/workflows/apply-month-cost.yml
+          git add -A
+          git commit -m "cost by month + dyn dropdown and product rank"
+          git push origin HEAD:main
