@@ -1,0 +1,34 @@
+name: apply-dyn-patch
+on:
+  push:
+    paths:
+      - .github/workflows/apply-dyn-patch.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: fetch patch
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 90 "https://aka.doubaocdn.com/s/v2LlIZJs9T" -o /tmp/dyn.patch
+          echo "a7946a66350f011a1d038e9ed249ee1d6e11842a4115e836ae6122a1d5899124  /tmp/dyn.patch" | sha256sum -c -
+      - name: apply patch
+        run: |
+          set -euo pipefail
+          git apply --check -v /tmp/dyn.patch
+          git apply -v /tmp/dyn.patch
+      - name: commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "guanzucheng"
+          git config user.email "guanzucheng@users.noreply.github.com"
+          git rm -q .github/workflows/apply-dyn-patch.yml
+          git add -A
+          git commit -m "今日日报：去掉今日总结，新增动态数据（单品销量）与今日动态盈利；综合毛利率改按动态销量加权"
+          git push origin HEAD:main
