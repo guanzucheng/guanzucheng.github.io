@@ -209,20 +209,26 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
       <summary>渠道拆分与冲减（可选，填了才算实收）</summary>
       <div class="fold-body">
         <div class="row two">
-          <div class="field"><label>堂食 / 现金</label><input type="number" id="fChDinein" inputmode="decimal" placeholder="0"></div>
-          <div class="field"><label>抖音团购</label><input type="number" id="fChDouyin" inputmode="decimal" placeholder="0"></div>
-          <div class="field"><label>外卖平台</label><input type="number" id="fChWaimai" inputmode="decimal" placeholder="0"></div>
-          <div class="field"><label>其他（企业订餐等）</label><input type="number" id="fChOther" inputmode="decimal" placeholder="0"></div>
+          <div class="field"><label>堂食 / 现金</label><input type="number" id="fChDinein" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line)">查：收银机日结单，或微信 / 支付宝当日收款汇总</div></div>
+          <div class="field"><label>抖音团购</label><input type="number" id="fChDouyin" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line)">查：抖音来客 → 数据 / 交易明细，看核销金额（填原价）</div></div>
+          <div class="field"><label>外卖平台</label><input type="number" id="fChWaimai" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line)">查：美团 / 饿了么商家版 → 账单，看营业额（填原价）</div></div>
+          <div class="field"><label>其他（企业订餐等）</label><input type="number" id="fChOther" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line)">查：团餐转账、企事业结账记录</div></div>
         </div>
         <div class="row two" style="margin-top:10px">
-          <div class="field"><label>退款（元）</label><input type="number" id="fOffRefund" inputmode="decimal" placeholder="0"></div>
-          <div class="field"><label>免单 / 赠送（元）</label><input type="number" id="fOffFree" inputmode="decimal" placeholder="0"></div>
+          <div class="field"><label>退款（元）</label><input type="number" id="fOffRefund" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line)">查：平台后台退款记录</div></div>
+          <div class="field"><label>免单 / 赠送（元）</label><input type="number" id="fOffFree" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line)">查：自己记的赠送、请客单</div></div>
         </div>
         <div class="row two" style="margin-top:10px">
           <div class="field"><label>抖音扣点 %</label><input type="number" id="fComDouyin" inputmode="decimal" placeholder="8"></div>
           <div class="field"><label>外卖扣点 %</label><input type="number" id="fComWaimai" inputmode="decimal" placeholder="15"></div>
         </div>
         <div class="mini" id="fNetTip" style="margin-top:8px">填了渠道金额，这里会显示实收</div>
+        <div class="mini" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);line-height:1.9">
+          <b style="color:var(--ink-2)">查账三步</b><br>
+          ① 各平台后台先看「营业额 / 核销金额」，这是顾客付的原价，填到上面的总营业额；<br>
+          ② 同一页看「到账 / 结算金额」，两个数的差额就是平台扣点加退款；<br>
+          ③ 把各渠道原价、退款填进来，下面显示的实收才是真正进店的钱。
+        </div>
       </div>
     </details>
   </div>
