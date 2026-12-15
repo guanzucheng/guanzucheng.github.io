@@ -342,6 +342,39 @@ function drawCost(){
      <div class="item"><div class="nm">综合毛利率</div><div class="val">${rateTxt}</div></div>
      <div class="item"><div class="nm">月保本营业额</div><div class="val">${beTxt}</div></div>
      <div class="item"><div class="nm">日均盈亏平衡点</div><div class="val" style="color:var(--accent)">${beDayTxt}</div></div>`;
+  drawBeProgress(c);
+}
+/* 月度盈亏进度：当月日报营业额 × 综合毛利率 → 累计毛利，对比月保本额（月固定开支） */
+function drawBeProgress(c){
+  const el=$('beProgress'); if(!el) return;
+  const m=todayStr().slice(0,7);
+  const recs=(S.records||[]).filter(function(r){return r.date&&r.date.indexOf(m)===0;});
+  const rev=Math.round(recs.reduce(function(a,r){return a+(Number(r.revenue)||0);},0)*100)/100;
+  const ready=c.margin!=null&&c.margin>0&&c.fixed>0;
+  if(!ready){
+    el.innerHTML='<div class="mini">把上面的月度开支填好、并在成本卡里给产品定好价，这里就显示本月盈亏进度。</div>';
+    return;
+  }
+  const rate=c.margin/100;
+  const gross=Math.round(rev*rate*100)/100;
+  const pct=Math.round(gross/c.fixed*1000)/10;
+  const w=Math.max(0,Math.min(pct,100));
+  const diff=Math.round((gross-c.fixed)*100)/100;
+  const d=new Date();
+  const total=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  const left=Math.max(total-d.getDate(),0);
+  let gap;
+  if(diff>=0){
+    gap='<div class="be-gap good">已超保本点，本月毛利结余 '+money(diff)+' 元</div>';
+  }else{
+    const need=Math.round(-diff*100)/100;
+    gap='<div class="be-gap bad">还差 '+money(need)+' 元到保本点'+(left>0?('，剩余 '+left+' 天平均每天要做 '+money(Math.round(need/left*100)/100)+' 元营业额'):'（本月已过完）')+'</div>';
+  }
+  el.innerHTML=
+    '<div class="be-head"><div class="nm">月度盈亏进度</div><div class="mini">'+(d.getMonth()+1)+' 月 · 已记 '+recs.length+' 天</div><div class="pct">'+pct+'%</div></div>'+
+    '<div class="prog'+(pct>=100?' done':'')+'"><i style="width:'+w+'%"></i></div>'+
+    '<div class="be-line">累计营业额 '+money(rev)+' 元 × 综合毛利 '+c.margin+'% = 毛利 '+money(gross)+' 元<br>月保本额（月固定开支）'+money(c.fixed)+' 元</div>'+
+    gap;
 }
 function submitCost(){
   const rent=costNum('cRent'), water=costNum('cWater'), logistics=costNum('cLogistics'), other=costNum('cOther');

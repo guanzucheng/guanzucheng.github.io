@@ -103,6 +103,15 @@ nav.tabs{position:sticky;top:52px;z-index:19;background:rgba(251,249,245,.95);ba
   .price-head{grid-template-columns:minmax(0,1fr) 70px 76px;gap:8px;padding:0 8px 7px}
 }
 .mini{font-size:12px;color:var(--ink-3)}
+.be-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.be-head .pct{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;font-size:20px;color:var(--accent);line-height:1}
+.prog{height:12px;border-radius:99px;background:#edf1ee;overflow:hidden;margin:9px 0 8px}
+.prog i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .35s ease}
+.prog.done i{background:#0f6a2f}
+.be-line{font-size:12.5px;color:var(--ink-3);line-height:1.75}
+.be-gap{margin-top:7px;font-size:13px;font-weight:700}
+.be-gap.good{color:var(--accent)}
+.be-gap.bad{color:#c0392b}
 .combo{position:relative}
 .combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:220px;overflow-y:auto;padding:4px 0}
 .combo-list .opt{padding:9px 12px;cursor:pointer;font-size:14px}
@@ -344,7 +353,8 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
   <div class="card">
     <h2>盈亏平衡点</h2>
     <div class="list" id="costResult"></div>
-    <p class="hint" style="margin-top:10px">测算口径：综合毛利率取成本卡已定价产品的金额加权毛利（毛利额合计 ÷ 售价合计）；月保本营业额 = 月固定开支 ÷ 综合毛利率，日均保本 = 月保本营业额 ÷ 30 天。产品还没定价时，保本额暂不显示。</p>
+    <div id="beProgress" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"></div>
+    <p class="hint" style="margin-top:10px">测算口径：综合毛利率取成本卡已定价产品的金额加权毛利（毛利额合计 ÷ 售价合计）；月保本营业额 = 月固定开支 ÷ 综合毛利率，日均保本 = 月保本营业额 ÷ 30 天。产品还没定价时，保本额暂不显示。月度盈亏进度按当月已记日报的营业额 × 综合毛利率累计毛利，再对比月保本额。</p>
   </div>
 </section>
 
@@ -567,12 +577,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261214f"></script>
-<script src="cards-b.js?v=20261214f"></script>
-<script src="app1.js?v=20261214f"></script>
-<script src="app2.js?v=20261214f"></script>
-<script src="app3.js?v=20261214f"></script>
-<script src="app5.js?v=20261214f"></script>
-<script src="app4.js?v=20261214f"></script>
+<script src="cards-a.js?v=20261215a"></script>
+<script src="cards-b.js?v=20261215a"></script>
+<script src="app1.js?v=20261215a"></script>
+<script src="app2.js?v=20261215a"></script>
+<script src="app3.js?v=20261215a"></script>
+<script src="app5.js?v=20261215a"></script>
+<script src="app4.js?v=20261215a"></script>
 </body>
 </html>
