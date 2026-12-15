@@ -1,0 +1,28 @@
+name: apply-water-split
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: download patch
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/RcxT9UfGnv" -o /tmp/wf.patch
+          echo "04aad9142f0a799ccf11112b4855c12059c9ea6299840aaf1d266292b42ec688  /tmp/wf.patch" | sha256sum -c -
+      - name: apply and push
+        run: |
+          git apply -p1 /tmp/wf.patch
+          git config user.name "ysh-bot"
+          git config user.email "bot@local"
+          git rm --quiet .github/workflows/wf.yml
+          git add -A
+          git commit -m "feat: split water and electricity fees on cost page"
+          git push origin HEAD:main
