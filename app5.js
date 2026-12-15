@@ -51,7 +51,7 @@ function costLabor(){
 function beMonthly(){
   const c=S.cost||{};
   const water=(Number(c.waterFee)||0)+(Number(c.elecFee)||0)+(Number(c.water)||0);
-  const fixed=(Number(c.rent)||0)+water+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);
+  const fixed=(Number(c.rent)||0)+(Number(c.dorm)||0)+water+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);
   const om=typeof effMargin==='function'?effMargin():overallMargin();
   const m=om.rate!=null?om.rate/100:0;
   const be=(fixed>0&&m>0)?Math.round(fixed/m*100)/100:0;

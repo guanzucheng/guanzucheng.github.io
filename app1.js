@@ -191,14 +191,14 @@ function todayStrOf(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(
 function weekOf(d){const w=['周日','周一','周二','周三','周四','周五','周六'];return w[d.getDay()];}
 function weekLabel(dateStr){const d=new Date(dateStr+'T00:00:00');if(isNaN(d.getTime()))return '—';return weekOf(d);}
 function seed(){
-  return {shopName:'我的门店', records:[], materials:MATERIALS.map(m=>Object.assign({},m,{price:defaultPrice(m.n),low:defaultLow(m.n)})), custom:[], checks:[], logs:[], cost:{rent:null,waterFee:null,elecFee:null,labor:null,laborMode:'auto',laborManual:null,logistics:null,other:null,margin:null}, ackLow:{}, staff:presetStaff(), staffCfg:{poolRate:20}, costCards:JSON.parse(JSON.stringify(PRESET_COST_CARDS)), mig:'u5'};
+  return {shopName:'我的门店', records:[], materials:MATERIALS.map(m=>Object.assign({},m,{price:defaultPrice(m.n),low:defaultLow(m.n)})), custom:[], checks:[], logs:[], cost:{rent:null,dorm:null,waterFee:null,elecFee:null,labor:null,laborMode:'auto',laborManual:null,logistics:null,other:null,margin:null}, ackLow:{}, staff:presetStaff(), staffCfg:{poolRate:20}, costCards:JSON.parse(JSON.stringify(PRESET_COST_CARDS)), mig:'u5'};
 }
 let S=load();
 function saveRaw(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);o.custom=o.custom||[];o.records=o.records||[];o.checks=o.checks||[];o.logs=o.logs||[];o.ackLow=o.ackLow||{};o.staff=(Array.isArray(o.staff)?o.staff:[]).map(normalizeStaff);
   o.costCards=Array.isArray(o.costCards)&&o.costCards.length?o.costCards.map(normalizeCostCard):JSON.parse(JSON.stringify(PRESET_COST_CARDS));
   syncPresetCards(o);
-  o.cost=o.cost||{rent:null,waterFee:null,elecFee:null,labor:null,logistics:null,other:null,margin:null};
+  o.cost=o.cost||{rent:null,dorm:null,waterFee:null,elecFee:null,labor:null,logistics:null,other:null,margin:null};
   o.rmBuy=o.rmBuy||{};
   if(o.cost.laborMode!=='manual')o.cost.laborMode='auto';
   o.cost.margin=(o.cost.margin==null?null:o.cost.margin);
@@ -378,19 +378,20 @@ function costNum(id){const v=Number($(id).value);return isNaN(v)?0:v;}
 /* 人工费模式：auto=人员模块自动汇总；manual=运营成本页手填总额（各店可只填总额，不必逐人录工资） */
 function laborIsManual(){return !!S.cost&&S.cost.laborMode==='manual';}
 function costCalc(){
-  const rent=costNum('cRent'), waterFee=costNum('cWaterFee'), elecFee=costNum('cElecFee'), logistics=costNum('cLogistics'), other=costNum('cOther');
+  const rent=costNum('cRent'), dorm=costNum('cDorm'), waterFee=costNum('cWaterFee'), elecFee=costNum('cElecFee'), logistics=costNum('cLogistics'), other=costNum('cOther');
   const water=waterFee+elecFee;
   const labor=laborIsManual()?costNum('cLabor'):staffFixedTotal(staffMonth);
   const om=effMargin();
   const margin=om.rate;
-  const fixed=Math.round((rent+water+labor+logistics+other)*100)/100;
+  const fixed=Math.round((rent+dorm+water+labor+logistics+other)*100)/100;
   const m=margin!=null?margin/100:0;
   const beMonth=(m>0)?Math.round(fixed/m*100)/100:0;
   const beDay=Math.round(beMonth/30*100)/100;
-  return {rent,waterFee,elecFee,water,labor,logistics,other,margin,fixed,beMonth,beDay,marginSrc:om.src,marginMonth:om.month};
+  return {rent,dorm,waterFee,elecFee,water,labor,logistics,other,margin,fixed,beMonth,beDay,marginSrc:om.src,marginMonth:om.month};
 }
 function renderCost(){
   $('cRent').value=S.cost.rent!=null?S.cost.rent:'';
+  $('cDorm').value=S.cost.dorm!=null?S.cost.dorm:'';
   $('cWaterFee').value=S.cost.waterFee!=null?S.cost.waterFee:'';
   $('cElecFee').value=S.cost.elecFee!=null?S.cost.elecFee:'';
   const manual=laborIsManual();
@@ -453,12 +454,12 @@ function drawBeProgress(c){
     gap;
 }
 function submitCost(){
-  const rent=costNum('cRent'), waterFee=costNum('cWaterFee'), elecFee=costNum('cElecFee'), logistics=costNum('cLogistics'), other=costNum('cOther');
+  const rent=costNum('cRent'), dorm=costNum('cDorm'), waterFee=costNum('cWaterFee'), elecFee=costNum('cElecFee'), logistics=costNum('cLogistics'), other=costNum('cOther');
   const manual=laborIsManual();
   const labor=manual?costNum('cLabor'):staffFixedTotal(staffMonth);
   const om=overallMargin();
-  S.cost={rent:rent||null,waterFee:waterFee||null,elecFee:elecFee||null,labor:labor||null,laborMode:manual?'manual':'auto',laborManual:manual?(labor||null):(S.cost.laborManual!=null?S.cost.laborManual:null),logistics:logistics||null,other:other||null,margin:om.rate};
-  logAdd('cost','更新月度成本设置','房租（含物业） '+money(rent)+' · 水费 '+money(waterFee)+' · 电费 '+money(elecFee)+' · 人工（'+(manual?'手填总额':'人员固定工资')+'） '+money(labor)+' · 物流 '+money(logistics)+' · 其它 '+money(other)+' · 综合毛利率 '+(om.rate==null?'待定价':om.rate+'%'));
+  S.cost={rent:rent||null,dorm:dorm||null,waterFee:waterFee||null,elecFee:elecFee||null,labor:labor||null,laborMode:manual?'manual':'auto',laborManual:manual?(labor||null):(S.cost.laborManual!=null?S.cost.laborManual:null),logistics:logistics||null,other:other||null,margin:om.rate,realMargin:(S.cost&&S.cost.realMargin!=null)?S.cost.realMargin:null,realMarginMonth:(S.cost&&S.cost.realMarginMonth)?S.cost.realMarginMonth:null};
+  logAdd('cost','更新月度成本设置','房租（含物业） '+money(rent)+' · 宿舍租金 '+money(dorm)+' · 水费 '+money(waterFee)+' · 电费 '+money(elecFee)+' · 人工（'+(manual?'手填总额':'人员固定工资')+'） '+money(labor)+' · 物流 '+money(logistics)+' · 其它 '+money(other)+' · 综合毛利率 '+(om.rate==null?'待定价':om.rate+'%'));
   save(); drawCost(); toast('已保存成本设置');
 }
 /* 切换「按人员自动 / 手填总额」：切到手填时把当前人员合计带进输入框，改个数字就行 */

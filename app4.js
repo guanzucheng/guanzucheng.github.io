@@ -545,7 +545,7 @@ document.querySelectorAll('.seg-btn[data-ckseg]').forEach(b=>b.onclick=()=>switc
 document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>toggleCkDiff());
 $('btnCk').onclick=saveCheck;
 $('btnCost').onclick=submitCost;
-['cRent','cWaterFee','cElecFee','cLogistics','cOther','cLabor'].forEach(id=>$(id).oninput=drawCost);
+['cRent','cDorm','cWaterFee','cElecFee','cLogistics','cOther','cLabor'].forEach(id=>$(id).oninput=drawCost);
 document.querySelectorAll('[data-labormode]').forEach(b=>b.onclick=()=>switchLaborMode(b.dataset.labormode));
 $('btnShop').onclick=saveShop;
 $('btnExpJson').onclick=expJson;
