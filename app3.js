@@ -40,6 +40,7 @@ function expStock(){
 let ckRows=[];
 let ckSeg='month';
 let ckDiffOnly=false;
+let ckMode='item';
 function isDiffRow(r){
   if(r.real==null||r.real==='') return false;
   const d=Math.round(((Number(r.real))-(r.book==null?0:r.book))*100)/100;
@@ -90,15 +91,46 @@ function refreshCkSegUI(){
     if(ct)ct.textContent='';
   }
 }
+function refreshCkModeUI(){
+  const amt=(ckMode==='amt'&&ckSeg==='month');
+  document.querySelectorAll('.seg-btn[data-ckmode]').forEach(b=>b.classList.toggle('on',b.dataset.ckmode===ckMode));
+  const ms=$('ckModeSeg'); if(ms)ms.hidden=(ckSeg==='current');
+  const ib=$('ckItemBox'); if(ib)ib.hidden=amt;
+  const ab=$('ckAmtBox'); if(ab)ab.hidden=!amt;
+  const hd=document.querySelector('#seg-ck .card > p.hint');
+  if(hd)hd.style.display=amt?'none':'';
+  if(amt)fillCkAmt();
+}
+function switchCkMode(m){ckMode=m;refreshCkModeUI();}
+function fillCkAmt(){
+  const el=$('ckAmtIn'); if(!el)return;
+  const d=$('ckDate')&&$('ckDate').value;
+  const last=(S.checks||[]).filter(c=>c.total!=null&&c.date===d).pop();
+  el.value=last?last.total:'';
+}
+function saveCkAmt(){
+  const raw=$('ckAmtIn').value;
+  const v=Number(raw);
+  if(raw===''||!(v>0)){toast('先填盘点金额');return;}
+  const d=$('ckDate').value||todayStr();
+  S.checks=S.checks.filter(c=>!(c.total!=null&&c.date===d));
+  S.checks.push({date:d,type:'month',total:Math.round(v*100)/100,rows:[]});
+  logAdd('check','月度盘点金额 '+money(Math.round(v*100)/100)+' 元已记','日期 '+d);
+  save(); renderCkHistory(); refreshCkBadge();
+  const r=(typeof realMarginCalc==='function')?realMarginCalc(d.slice(0,7)):null;
+  toast('已存 '+money(Math.round(v*100)/100)+' 元'+(r&&r.rate!=null?('，本月真实毛利率 '+r.rate+'%'):''));
+}
 function switchCkSeg(seg){
   ckSeg=seg;
   refreshCkSegUI();
+  refreshCkModeUI();
   rebuildCheck();
   drawCheck();
 }
 function renderCheck(){
   if(!$('ckDate').value)$('ckDate').value=todayStr();
   refreshCkSegUI();
+  refreshCkModeUI();
   refreshCkDiffUI();
   refreshCkBadge();
   rebuildCheck();
@@ -116,7 +148,7 @@ function drawCheck(){
   if(!vis.length){
     const q=(($('ckQ')&&$('ckQ').value)||'').trim();
     const msg=ckDiffOnly?'目前没有盘点差异的原料':(q?'没有匹配的原料':'暂无库存原料，入库后自动显示');
-    body.innerHTML='<tr><td colspan="5" class="mini">'+msg+'</td></tr>';updateCkTotal();return;}
+    body.innerHTML='<tr><td colspan="5" class="mini">'+msg+'</td></tr>';updateCkTotal();renderCkHistory();return;}
   body.innerHTML=vis.map(x=>{const r=x.r;return `<tr><td>${r.n}</td><td>${r.book==null?'未建账':r.book+' '+r.unit}</td>
     <td><input type="number" data-i="${x.i}" class="ckIn" placeholder="实盘" value="${r.real==null?'':r.real}" style="padding:5px 8px"></td>
     <td class="ckDiff" data-i="${x.i}">—</td><td class="ckAmt" data-i="${x.i}">—</td></tr>`;}).join('');
@@ -181,6 +213,9 @@ function renderCkHistory(){
   const box=$('ckHistory');
   if(!S.checks.length){box.innerHTML='<div class="mini">还没有盘点记录</div>';return;}
   box.innerHTML=S.checks.slice().reverse().map(c=>{
+    if(c.total!=null){
+      return `<div class="item"><div><div class="nm">${c.date}<span class="tag gray" style="margin-left:6px">月度·总额</span></div><div class="sub">只记总额，未逐项盘</div></div><div class="val" style="text-align:right">${money(c.total)} 元</div></div>`;
+    }
     const isCur=c.type==='current';
     const diffRows=c.rows.map(r=>{
       const d2=Math.round(((r.real==null?0:r.real)-(r.book==null?0:r.book))*100)/100;

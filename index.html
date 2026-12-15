@@ -327,10 +327,15 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
     <div class="card">
       <h2 id="ckTitle">本月盘点</h2>
       <div id="ckCurTime" class="mini" style="margin-bottom:8px"></div>
+      <div class="seg seg-sub" id="ckModeSeg" style="margin:0 0 10px">
+        <button type="button" class="seg-btn on" data-ckmode="item">逐项盘点</button>
+        <button type="button" class="seg-btn" data-ckmode="amt">只填总额</button>
+      </div>
       <p class="hint">填实盘数，系统自动算差异；填过单价的原料还会同时算出差异金额</p>
       <div class="row" id="ckMonthOnly">
         <div class="field"><label>盘点日期（错过月底可补选上月最后一天）</label><input type="date" id="ckDate"></div>
       </div>
+      <div id="ckItemBox">
       <div class="row two" style="margin-top:10px">
         <div class="field">
           <label>先盘哪一类</label>
@@ -360,6 +365,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
       </div>
       <div style="margin-top:12px"><button class="btn" id="btnCk" type="button">保存盘点</button></div>
       <p class="hint" style="margin-top:10px" id="ckDiff">已填 0 项</p>
+      </div>
+      <div id="ckAmtBox" hidden>
+        <div class="field" style="margin-top:12px"><label>盘点货品总值（元）</label><input type="number" id="ckAmtIn" inputmode="decimal" placeholder="例如 22000"></div>
+        <p class="hint" style="margin-top:8px">不用逐项数，把食材、包材、酒水存货估个总数就行。每月末填一次，月初自动用上月末的数。</p>
+        <div style="margin-top:10px"><button class="btn" id="btnCkAmt" type="button">保存盘点金额</button></div>
+      </div>
     </div>
     <div class="card">
       <h2>盘点记录</h2>
@@ -629,12 +640,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261215g"></script>
-<script src="cards-b.js?v=20261215g"></script>
-<script src="app1.js?v=20261215g"></script>
-<script src="app2.js?v=20261215g"></script>
-<script src="app3.js?v=20261215g"></script>
-<script src="app5.js?v=20261215g"></script>
-<script src="app4.js?v=20261215g"></script>
+<script src="cards-a.js?v=20261215h"></script>
+<script src="cards-b.js?v=20261215h"></script>
+<script src="app1.js?v=20261215h"></script>
+<script src="app2.js?v=20261215h"></script>
+<script src="app3.js?v=20261215h"></script>
+<script src="app5.js?v=20261215h"></script>
+<script src="app4.js?v=20261215h"></script>
 </body>
 </html>

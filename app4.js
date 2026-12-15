@@ -198,6 +198,7 @@ function effMargin(){
 /* ============ 月度真实毛利率（库存反推） ============ */
 /* 一次盘点折成金额：实盘量×单价；缺单价的项单独计数 */
 function checkAmount(c){
+  if(c&&c.total!=null) return {amt:Math.round(Number(c.total)*100)/100, miss:0};
   let amt=0, miss=0;
   (c&&c.rows||[]).forEach(r=>{
     const q=Number(r.real);
@@ -208,7 +209,7 @@ function checkAmount(c){
 }
 /* 取该月内最后一次盘点，或该月之前最后一次（before=true） */
 function checkPick(m,before){
-  const list=(S.checks||[]).filter(c=>c.date).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const list=(S.checks||[]).filter(c=>c.date&&c.type!=='current').slice().sort((a,b)=>a.date.localeCompare(b.date));
   const arr=before?list.filter(c=>c.date<m):list.filter(c=>c.date.indexOf(m)===0);
   return arr.length?arr[arr.length-1]:null;
 }
@@ -555,6 +556,8 @@ function switchStockSeg(seg){
 }
 document.querySelectorAll('.seg-btn[data-seg]').forEach(b=>b.onclick=()=>switchStockSeg(b.dataset.seg));
 document.querySelectorAll('.seg-btn[data-ckseg]').forEach(b=>b.onclick=()=>switchCkSeg(b.dataset.ckseg));
+document.querySelectorAll('.seg-btn[data-ckmode]').forEach(b=>b.onclick=()=>switchCkMode(b.dataset.ckmode));
+if($('btnCkAmt'))$('btnCkAmt').onclick=saveCkAmt;
 document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>toggleCkDiff());
 $('btnCk').onclick=saveCheck;
 $('btnCost').onclick=submitCost;
