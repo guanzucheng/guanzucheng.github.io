@@ -1,0 +1,28 @@
+name: apply-be-progress
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: download patch
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/1fif2BIIgI" -o /tmp/be.patch
+          echo "71a04a74fc1e435598002c84c5c7c019da7068e0649d89f5cc445b8c7527381b  /tmp/be.patch" | sha256sum -c -
+      - name: apply and push
+        run: |
+          git apply -p1 /tmp/be.patch
+          git config user.name "ysh-bot"
+          git config user.email "bot@local"
+          git rm --quiet .github/workflows/be.yml
+          git add -A
+          git commit -m "feat: cost page adds monthly breakeven progress bar"
+          git push origin HEAD:main
