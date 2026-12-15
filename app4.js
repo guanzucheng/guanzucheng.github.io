@@ -252,12 +252,19 @@ function renderRealCard(){
   if(tip.length)rows.push(`<div class="mini" style="margin-top:8px">${tip.join('；')}</div>`);
   box.innerHTML=rows.join('');
   const btn=$('btnRmApply');
-  if(btn)btn.disabled=(r.rate==null);
+  if(btn)btn.disabled=false;
 }
 function applyRealMargin(){
   const m=$('rmMonth').value||todayStr().slice(0,7);
   const r=realMarginCalc(m);
-  if(r.rate==null){toast('这个月还算不出毛利率');return;}
+  if(r.rate==null){
+    const miss=[];
+    if(!r.open)miss.push('上个月底没盘点');
+    if(!r.close)miss.push('这个月还没盘点');
+    if(!r.rev)miss.push('这个月没有日报营业额');
+    toast('还算不出毛利率：'+(miss.length?miss.join('、'):'数据不足'));
+    return;
+  }
   if(!(r.rate>0)||r.rate>=100){toast('毛利率 '+r.rate+'% 不合理，先核对采购金额和盘点金额');return;}
   S.cost=S.cost||{};
   S.cost.realMargin=r.rate;
@@ -540,6 +547,8 @@ function switchStockSeg(seg){
   $('seg-stock').hidden=seg!=='stock';
   var list=$('seg-stock-list'); if(list) list.hidden=seg!=='stock';
   $('seg-custom').hidden=seg!=='custom';
+  var rm=$('seg-rm'); if(rm) rm.hidden=seg!=='rm';
+  if(seg==='rm') renderRealCard();
   document.querySelectorAll('.seg-btn[data-seg]').forEach(b=>b.classList.toggle('on',b.dataset.seg===seg));
 }
 document.querySelectorAll('.seg-btn[data-seg]').forEach(b=>b.onclick=()=>switchStockSeg(b.dataset.seg));

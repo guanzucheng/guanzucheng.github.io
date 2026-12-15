@@ -253,19 +253,10 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 <section id="view-stock" hidden>
   <h1 class="title">库存<span>入库、领用，账面自己滚</span></h1>
   <div class="note">首次是“未建账”，入库后开始算；已预置总部核算参考单价，入库就自动算出库存金额，门店可以自己改，改过的只存本机。</div>
-  <div class="card">
-    <h2>月度真实毛利率（库存反推）</h2>
-    <p class="hint">不用每天记销量：用「月初库存 + 本月进货 − 月末库存」倒推这个月真实耗了多少料，再和营业额对比。算出来的数可以一键拿去核算保本。</p>
-    <div class="row two">
-      <div class="field"><label>核算月份</label><input type="month" id="rmMonth"></div>
-      <div class="field"><label>本月采购支出（元）</label><input type="number" id="rmBuy" inputmode="decimal" placeholder="进货单 / 转账合计"></div>
-    </div>
-    <div class="list" id="rmResult" style="margin-top:12px"></div>
-    <div style="margin-top:12px"><button class="btn ghost" id="btnRmApply" type="button">用这个毛利率核算保本</button></div>
-  </div>
   <div class="seg">
     <button type="button" class="seg-btn on" data-seg="stock">记一笔</button>
     <button type="button" class="seg-btn" data-seg="custom">自购原料</button>
+    <button type="button" class="seg-btn" data-seg="rm">月度毛利率</button>
   </div>
   <div class="card" id="seg-stock">
     <div class="row two">
@@ -312,6 +303,16 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
     </div>
     <div style="margin-top:12px"><button class="btn ghost" id="btnAddCustom" type="button">加入清单</button></div>
     <div class="list" id="customList" style="margin-top:10px"></div>
+  </div>
+  <div class="card" id="seg-rm" hidden>
+    <h2>月度真实毛利率（库存反推）</h2>
+    <p class="hint">不用每天记销量：用「月初库存 + 本月进货 − 月末库存」倒推这个月真实耗了多少料，再和营业额对比。算出来的数可以一键拿去核算保本。填完自动存，不用额外点保存。</p>
+    <div class="row two">
+      <div class="field"><label>核算月份</label><input type="month" id="rmMonth"></div>
+      <div class="field"><label>本月采购支出（元）</label><input type="number" id="rmBuy" inputmode="decimal" placeholder="进货单 / 转账合计"></div>
+    </div>
+    <div class="list" id="rmResult" style="margin-top:12px"></div>
+    <div style="margin-top:12px"><button class="btn ghost" id="btnRmApply" type="button">用这个毛利率核算保本</button></div>
   </div>
 </section>
 
@@ -625,12 +626,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261215f"></script>
-<script src="cards-b.js?v=20261215f"></script>
-<script src="app1.js?v=20261215f"></script>
-<script src="app2.js?v=20261215f"></script>
-<script src="app3.js?v=20261215f"></script>
-<script src="app5.js?v=20261215f"></script>
-<script src="app4.js?v=20261215f"></script>
+<script src="cards-a.js?v=20261215g"></script>
+<script src="cards-b.js?v=20261215g"></script>
+<script src="app1.js?v=20261215g"></script>
+<script src="app2.js?v=20261215g"></script>
+<script src="app3.js?v=20261215g"></script>
+<script src="app5.js?v=20261215g"></script>
+<script src="app4.js?v=20261215g"></script>
 </body>
 </html>
