@@ -37,6 +37,7 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(251,249,245,.95);bac
 .seg-btn{flex:1;font:inherit;font-weight:600;padding:10px 12px;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:8px;cursor:pointer;position:relative}
 .seg-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .labor-field{grid-column:1/-1}
+.full{grid-column:1/-1}
 .labor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .labor-head>label{margin:0}
 .labor-mode{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:0 0 auto}
@@ -330,10 +331,11 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
   <h1 class="title">运营成本<span>固定开支，按成本卡实际综合毛利率算每天保本营业额</span></h1>
   <div class="card">
     <h2>月度固定开支（元 / 月）</h2>
-    <p class="hint">房租（含物业费）、水电费、物流费、其它按月填写。人工费两种填法：默认按人员模块自动汇总（全职底薪扣缺勤款＋兼职时薪×工时或日薪×出勤天数）；不想逐人录工资，就切到「手填总额」直接填当月人工合计。提成不计入保本固定成本。数字只存在这台设备</p>
+    <p class="hint">房租（含物业费）、水费、电费、物流费、其它按月填写。人工费两种填法：默认按人员模块自动汇总（全职底薪扣缺勤款＋兼职时薪×工时或日薪×出勤天数）；不想逐人录工资，就切到「手填总额」直接填当月人工合计。提成不计入保本固定成本。数字只存在这台设备</p>
     <div class="row two">
-      <div class="field"><label>房租（含物业费）</label><input type="number" id="cRent" inputmode="decimal" placeholder="0"></div>
-      <div class="field"><label>水电费</label><input type="number" id="cWater" inputmode="decimal" placeholder="0"></div>
+      <div class="field full"><label>房租（含物业费）</label><input type="number" id="cRent" inputmode="decimal" placeholder="0"></div>
+      <div class="field"><label>水费</label><input type="number" id="cWaterFee" inputmode="decimal" placeholder="0"></div>
+      <div class="field"><label>电费</label><input type="number" id="cElecFee" inputmode="decimal" placeholder="0"></div>
       <div class="field labor-field">
         <div class="labor-head">
           <label>人工费（元 / 月）</label>
@@ -577,12 +579,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261215b"></script>
-<script src="cards-b.js?v=20261215b"></script>
-<script src="app1.js?v=20261215b"></script>
-<script src="app2.js?v=20261215b"></script>
-<script src="app3.js?v=20261215b"></script>
-<script src="app5.js?v=20261215b"></script>
-<script src="app4.js?v=20261215b"></script>
+<script src="cards-a.js?v=20261215c"></script>
+<script src="cards-b.js?v=20261215c"></script>
+<script src="app1.js?v=20261215c"></script>
+<script src="app2.js?v=20261215c"></script>
+<script src="app3.js?v=20261215c"></script>
+<script src="app5.js?v=20261215c"></script>
+<script src="app4.js?v=20261215c"></script>
 </body>
 </html>

@@ -50,7 +50,8 @@ function costLabor(){
 /* 月保本营业额：固定开支 ÷ 成本卡实际综合毛利率（与运营成本页同口径） */
 function beMonthly(){
   const c=S.cost||{};
-  const fixed=(Number(c.rent)||0)+(Number(c.water)||0)+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);
+  const water=(Number(c.waterFee)||0)+(Number(c.elecFee)||0)+(Number(c.water)||0);
+  const fixed=(Number(c.rent)||0)+water+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);
   const om=overallMargin();
   const m=om.rate!=null?om.rate/100:0;
   const be=(fixed>0&&m>0)?Math.round(fixed/m*100)/100:0;
