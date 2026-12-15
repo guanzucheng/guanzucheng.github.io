@@ -1,0 +1,28 @@
+name: apply-be-progress-2
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: download patch
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/N3cCXPpx6S" -o /tmp/be2.patch
+          echo "19afa39256f412a2d4d7f4574c85de9d1e7c7540408733648edd91e43bbb8894  /tmp/be2.patch" | sha256sum -c -
+      - name: apply and push
+        run: |
+          git apply -p1 /tmp/be2.patch
+          git config user.name "ysh-bot"
+          git config user.email "bot@local"
+          git rm --quiet .github/workflows/be2.yml
+          git add -A
+          git commit -m "style: tidy monthly breakeven progress copy"
+          git push origin HEAD:main
