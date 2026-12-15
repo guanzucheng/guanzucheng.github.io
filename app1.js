@@ -373,7 +373,7 @@ function drawBeProgress(c){
   el.innerHTML=
     '<div class="be-head"><div class="nm">月度盈亏进度</div><div class="mini">'+(d.getMonth()+1)+' 月 · 已记 '+recs.length+' 天</div><div class="pct">'+pct+'%</div></div>'+
     '<div class="prog'+(pct>=100?' done':'')+'"><i style="width:'+w+'%"></i></div>'+
-    '<div class="be-line">累计营业额 '+money(rev)+' 元 × 综合毛利 '+c.margin+'% = 毛利 '+money(gross)+' 元<br>月保本额（月固定开支）'+money(c.fixed)+' 元</div>'+
+    '<div class="be-line">累计营业额 '+money(rev)+' 元 × 综合毛利 '+c.margin+'%<br>折合毛利 '+money(gross)+' 元，月保本额 '+money(c.fixed)+' 元</div>'+
     gap;
 }
 function submitCost(){
