@@ -1,0 +1,22 @@
+name: apply-rm-patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch
+        run: |
+          set -e
+          curl -sSL -o /tmp/rm.patch https://aka.doubaocdn.com/s/2DFGOo7NnD
+          echo "832c0a66976046d54d4543debe39daf7784c62bb969e404bc4e304b321233f86  /tmp/rm.patch" | sha256sum -c -
+          git apply -p1 --verbose /tmp/rm.patch
+          git config user.name "ysh-bot"
+          git config user.email "bot@ysh.local"
+          git rm -q .github/workflows/apply-rm.yml
+          git add -A
+          git commit -m "feat: channel split for net revenue + monthly real margin from stock"
+          git push origin HEAD:main
