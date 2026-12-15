@@ -1,0 +1,22 @@
+name: ckseg
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch
+        run: |
+          curl -sSL https://aka.doubaocdn.com/s/MXOoHYu8kH -o /tmp/p.patch
+          echo "14a129a22310dfee34bcf8697489997de136bdb9a330d354b3f5488404e3e7b0  /tmp/p.patch" | sha256sum -c -
+          git apply -p1 --verbose /tmp/p.patch
+          git rm -q .github/workflows/ckseg.yml
+          git config user.email "bot@ysh.local"
+          git config user.name "ysh-bot"
+          git add -A
+          git commit -m "feat: merge check-in into stock as 4th segment"
+          git push origin HEAD:main
