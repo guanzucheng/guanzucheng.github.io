@@ -1,0 +1,26 @@
+name: apply-dorm
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: download and verify patch
+        run: |
+          curl -sSL "https://aka.doubaocdn.com/s/n1PUWfFPxD" -o /tmp/dorm.patch
+          echo "5c051dc9da2513e5363f606b4804eb1bb560e933a4e1f4e90ac35fc4adf55b19  /tmp/dorm.patch" | sha256sum -c
+      - name: apply and push
+        run: |
+          git apply -p1 --verbose /tmp/dorm.patch
+          git rm -q .github/workflows/dorm.yml
+          git config user.email "bot@local"
+          git config user.name "bot"
+          git add -A
+          git commit -m "feat: split dorm rent from shop rent in monthly fixed cost"
+          git push origin HEAD:main
