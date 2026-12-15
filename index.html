@@ -108,12 +108,14 @@ nav.tabs{position:sticky;top:52px;z-index:19;background:rgba(251,249,245,.95);ba
 .rev-hd::before{content:'';width:3px;height:16px;border-radius:2px;background:var(--accent)}
 .rev-sec .field label{font-size:13px}
 .rev-sec .mini{font-size:12.5px}
-.fold{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:0 11px}
-.fold>summary{cursor:pointer;padding:11px 0;font-size:13px;color:var(--ink-2);font-weight:600;list-style:none}
-.fold>summary::-webkit-details-marker{display:none}
-.fold>summary::before{content:'＋ ';color:var(--accent)}
-.fold[open]>summary::before{content:'－ '}
-.fold .fold-body{padding-bottom:11px}
+.ch-more{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#f8faf8}
+.ch-more>summary{cursor:pointer;list-style:none;padding:12px;font-size:14px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:space-between}
+.ch-more>summary::-webkit-details-marker{display:none}
+.ch-more>summary::after{content:'▾';color:var(--ink-3);font-size:12px;transition:transform .2s}
+.ch-more[open]>summary::after{transform:rotate(180deg)}
+.ch-more[open]>summary{border-bottom:1px dashed var(--line)}
+.ch-more .ch-body{padding:12px}
+.ch-more:not([open]) .ch-body{display:none}
 .be-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .be-head .pct{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;font-size:20px;color:var(--accent);line-height:1}
 .prog{height:12px;border-radius:99px;background:#edf1ee;overflow:hidden;margin:9px 0 8px}
@@ -211,7 +213,10 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
           <div class="field"><label>总营业额（元）</label><input type="number" id="fRev" inputmode="decimal" placeholder="例如 1860"></div>
           <div class="field"><label>天气情况</label><input type="text" id="fWeather" inputmode="text" placeholder="例如 晴 / 多云 / 小雨"></div>
         </div>
-        <div class="row two" style="margin-top:12px">
+        <details class="ch-more" id="chFold">
+          <summary>平台细分营收</summary>
+          <div class="ch-body">
+        <div class="row two">
           <div class="field"><label>堂食 / 现金</label><input type="number" id="fChDinein" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line);color:var(--ink-2)">查：收银日结单 / 微信支付宝　填：当日实收</div></div>
           <div class="field"><label>抖音团购</label><input type="number" id="fChDouyin" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line);color:var(--ink-2)">查：抖音来客 → 交易明细　填：核销原价</div></div>
           <div class="field"><label>外卖平台</label><input type="number" id="fChWaimai" inputmode="decimal" placeholder="0"><div class="mini" style="margin-top:5px;padding-left:7px;border-left:2px solid var(--line);color:var(--ink-2)">查：美团 / 饿了么商家版 → 账单　填：营业原价</div></div>
@@ -226,12 +231,8 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
           <div class="field"><label>外卖扣点 %</label><input type="number" id="fComWaimai" inputmode="decimal" placeholder="15"></div>
         </div>
         <div class="mini" id="fNetTip" style="margin-top:8px">填了渠道金额，这里会显示实收</div>
-        <div class="mini" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);line-height:1.9">
-          <b style="color:var(--ink-2)">查账三步</b><br>
-          ① 各平台后台先看「营业额 / 核销金额」，这是顾客付的原价，填到上面的总营业额；<br>
-          ② 同一页看「到账 / 结算金额」，两个数的差额就是平台扣点加退款；<br>
-          ③ 把各渠道原价、退款填进来，下面显示的实收才是真正进店的钱。
-        </div>
+          </div>
+        </details>
     </div>
   </div>
   <div class="card">
