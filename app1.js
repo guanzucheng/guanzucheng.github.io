@@ -199,6 +199,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.par
   o.costCards=Array.isArray(o.costCards)&&o.costCards.length?o.costCards.map(normalizeCostCard):JSON.parse(JSON.stringify(PRESET_COST_CARDS));
   syncPresetCards(o);
   o.cost=o.cost||{rent:null,waterFee:null,elecFee:null,labor:null,logistics:null,other:null,margin:null};
+  o.rmBuy=o.rmBuy||{};
   if(o.cost.laborMode!=='manual')o.cost.laborMode='auto';
   o.cost.margin=(o.cost.margin==null?null:o.cost.margin);
   o.staffCfg=o.staffCfg||{}; if(o.staffCfg.poolRate==null)o.staffCfg.poolRate=20;
@@ -265,6 +266,36 @@ function syncCopy(){
 
 /* ============ 日报 ============ */
 function dailyWeek(dateStr){const d=new Date(dateStr+'T00:00:00');return isNaN(d.getTime())?'—':weekOf(d);}
+/* 平台扣点（%）：门店可在日报里改，存在本机 */
+function commRates(){
+  const c=(S.costCfg&&S.costCfg.comm)||{};
+  return {douyin:c.douyin!=null?Number(c.douyin):8, waimai:c.waimai!=null?Number(c.waimai):15};
+}
+/* 渠道合计（不填就是 0，表示用了总额口径） */
+function chSum(rec){
+  const ch=rec&&rec.ch||{};
+  return Math.round(((Number(ch.dinein)||0)+(Number(ch.douyin)||0)+(Number(ch.waimai)||0)+(Number(ch.other)||0))*100)/100;
+}
+/* 冲减合计：退款 + 免单赠送 */
+function offSum(rec){
+  const o=rec&&rec.off||{};
+  return Math.round(((Number(o.refund)||0)+(Number(o.free)||0))*100)/100;
+}
+/* 实收营业额 = 未拆分部分按全额 + 各渠道扣掉平台佣金 − 冲减 */
+function recNet(rec){
+  if(!rec) return 0;
+  const rev=Number(rec.revenue)||0;
+  const ch=rec.ch||{};
+  const cr=commRates();
+  const split=(Number(ch.dinein)||0)+(Number(ch.douyin)||0)+(Number(ch.waimai)||0)+(Number(ch.other)||0);
+  const rest=Math.max(rev-split,0);
+  const net=rest+(Number(ch.dinein)||0)+(Number(ch.other)||0)
+    +(Number(ch.douyin)||0)*(1-cr.douyin/100)
+    +(Number(ch.waimai)||0)*(1-cr.waimai/100)
+    -offSum(rec);
+  return Math.round(net*100)/100;
+}
+function monthNet(m){return Math.round((S.records||[]).filter(r=>r.date&&r.date.indexOf(m)===0).reduce((a,r)=>a+recNet(r),0)*100)/100;}
 function loadDailyForm(){
   const date=$('fDate').value||todayStr();
   $('fWeek').value=dailyWeek(date);
@@ -272,6 +303,35 @@ function loadDailyForm(){
   $('fRev').value=rec?rec.revenue:'';
   $('fWeather').value=rec&&rec.weather!=null?rec.weather:'';
   $('fNote').value=rec?rec.note||'':'';
+  const ch=rec&&rec.ch||{}, off=rec&&rec.off||{}, cr=commRates();
+  $('fChDinein').value=ch.dinein!=null?ch.dinein:'';
+  $('fChDouyin').value=ch.douyin!=null?ch.douyin:'';
+  $('fChWaimai').value=ch.waimai!=null?ch.waimai:'';
+  $('fChOther').value=ch.other!=null?ch.other:'';
+  $('fOffRefund').value=off.refund!=null?off.refund:'';
+  $('fOffFree').value=off.free!=null?off.free:'';
+  $('fComDouyin').value=cr.douyin;
+  $('fComWaimai').value=cr.waimai;
+  updateNetTip();
+}
+/* 实时算实收，给门店看一眼今天到手多少 */
+function updateNetTip(){
+  const tip=$('fNetTip'); if(!tip) return;
+  const rev=Number($('fRev').value)||0;
+  const ch={dinein:Number($('fChDinein').value)||0,douyin:Number($('fChDouyin').value)||0,waimai:Number($('fChWaimai').value)||0,other:Number($('fChOther').value)||0};
+  const off={refund:Number($('fOffRefund').value)||0,free:Number($('fOffFree').value)||0};
+  const cr={douyin:Number($('fComDouyin').value)||0,waimai:Number($('fComWaimai').value)||0};
+  if(!rev){tip.textContent='填了营业额，这里会显示实收';return;}
+  const split=ch.dinein+ch.douyin+ch.waimai+ch.other;
+  const rest=Math.max(rev-split,0);
+  const comm=ch.douyin*cr.douyin/100+ch.waimai*cr.waimai/100;
+  const net=rest+ch.dinein+ch.other+ch.douyin+ch.waimai-comm-off.refund-off.free;
+  const parts=[];
+  parts.push('实收 <b style="color:var(--accent)">'+money(Math.round(net*100)/100)+' 元</b>');
+  if(comm>0)parts.push('平台佣金 −'+money(Math.round(comm*100)/100));
+  if(split>0&&Math.abs(split-rev)>0.01)parts.push('未拆分 '+money(Math.round(rest*100)/100));
+  if(off.refund+off.free>0)parts.push('冲减 −'+money(off.refund+off.free));
+  tip.innerHTML=parts.join(' · ');
 }
 function renderDaily(){
   if(!$('fDate').value)$('fDate').value=todayStr();
@@ -284,8 +344,11 @@ function renderRecent(){
   const box=$('recentList');
   if(!rows.length){box.innerHTML='<div class="mini">还没有记录，今天填第一条</div>';return;}
   box.innerHTML=rows.map(r=>{
-    const w=r.weather?(' · 天气 '+r.weather):'';
-    return `<div class="item"><div><div class="nm">${r.date} ${weekLabel(r.date)}</div><div class="sub">${w||'—'}</div></div><div class="val">${money(r.revenue)} 元</div></div>`;
+    const w=r.weather?('天气 '+r.weather):'';
+    const net=recNet(r);
+    const diff=Math.abs(net-r.revenue)>0.01;
+    const sub=[w, (diff?('总额 '+money(r.revenue)+' 元'):'')].filter(Boolean).join(' · ');
+    return `<div class="item"><div><div class="nm">${r.date} ${weekLabel(r.date)}</div><div class="sub">${sub||'—'}</div></div><div class="val">${money(net)} 元${diff?'<div class="sub" style="font-weight:400">实收</div>':''}</div></div>`;
   }).join('');
 }
 function submitDaily(){
@@ -294,10 +357,19 @@ function submitDaily(){
   if(date>todayStr()){toast('不能填未来日期');return;}
   const rev=Number($('fRev').value);
   if(!rev||rev<=0){toast('总金额还没填');$('fRev').focus();return;}
+  const ch={dinein:Number($('fChDinein').value)||0,douyin:Number($('fChDouyin').value)||0,waimai:Number($('fChWaimai').value)||0,other:Number($('fChOther').value)||0};
+  const off={refund:Number($('fOffRefund').value)||0,free:Number($('fOffFree').value)||0};
+  const hasCh=(ch.dinein+ch.douyin+ch.waimai+ch.other)>0, hasOff=(off.refund+off.free)>0;
+  /* 扣点跟着日报一起存，门店改一次以后都按这个算 */
+  S.costCfg=S.costCfg||{};
+  S.costCfg.comm={douyin:Number($('fComDouyin').value)||0, waimai:Number($('fComWaimai').value)||0};
   const rec={date:date,revenue:rev,weather:$('fWeather').value.trim(),note:$('fNote').value.trim()};
+  if(hasCh)rec.ch=ch;
+  if(hasOff)rec.off=off;
+  rec.net=recNet(rec);
   S.records=S.records.filter(r=>r.date!==date);
   S.records.push(rec);
-  logAdd('daily','总营业额 '+money(rev)+' 元',(rec.weather?('天气 '+rec.weather):'')+(rec.note?(' · 总结 '+rec.note):''));
+  logAdd('daily','总营业额 '+money(rev)+' 元'+(rec.net!==rev?(' · 实收 '+money(rec.net)+' 元'):''),(rec.weather?('天气 '+rec.weather+' '):'')+(hasCh?('渠道 堂食'+money(ch.dinein)+'/抖音'+money(ch.douyin)+'/外卖'+money(ch.waimai)+'/其他'+money(ch.other)+' '):'')+(hasOff?('冲减 '+money(off.refund+off.free)+' '):'')+(rec.note?('总结 '+rec.note):''));
   save(); toast('已保存 '+date+' 的日报'); loadDailyForm(); renderRecent(); renderRecords(); if(curView==='log')renderLog();
 }
 
@@ -309,13 +381,13 @@ function costCalc(){
   const rent=costNum('cRent'), waterFee=costNum('cWaterFee'), elecFee=costNum('cElecFee'), logistics=costNum('cLogistics'), other=costNum('cOther');
   const water=waterFee+elecFee;
   const labor=laborIsManual()?costNum('cLabor'):staffFixedTotal(staffMonth);
-  const om=overallMargin();
+  const om=effMargin();
   const margin=om.rate;
   const fixed=Math.round((rent+water+labor+logistics+other)*100)/100;
   const m=margin!=null?margin/100:0;
   const beMonth=(m>0)?Math.round(fixed/m*100)/100:0;
   const beDay=Math.round(beMonth/30*100)/100;
-  return {rent,waterFee,elecFee,water,labor,logistics,other,margin,fixed,beMonth,beDay};
+  return {rent,waterFee,elecFee,water,labor,logistics,other,margin,fixed,beMonth,beDay,marginSrc:om.src,marginMonth:om.month};
 }
 function renderCost(){
   $('cRent').value=S.cost.rent!=null?S.cost.rent:'';
@@ -337,7 +409,7 @@ function renderCost(){
 }
 function drawCost(){
   const c=costCalc();
-  const rateTxt=c.margin==null?'<span class="mini">待成本卡定价</span>':c.margin+'%';
+  const rateTxt=c.margin==null?'<span class="mini">待成本卡定价</span>':(Number(c.margin).toFixed(1)+'%'+(c.marginSrc==='real'?'<span class="mini">（库存反推'+(c.marginMonth?(' '+c.marginMonth):'')+'）</span>':''));
   const hasBe=c.margin!=null&&c.margin>0;
   const beTxt=hasBe?money(c.beMonth)+' 元 / 月':'<span class="mini">—</span>';
   const beDayTxt=hasBe?money(c.beDay)+' 元 / 天':'<span class="mini">—</span>';
@@ -353,7 +425,7 @@ function drawBeProgress(c){
   const el=$('beProgress'); if(!el) return;
   const m=todayStr().slice(0,7);
   const recs=(S.records||[]).filter(function(r){return r.date&&r.date.indexOf(m)===0;});
-  const rev=Math.round(recs.reduce(function(a,r){return a+(Number(r.revenue)||0);},0)*100)/100;
+  const rev=Math.round(recs.reduce(function(a,r){return a+(typeof recNet==='function'?recNet(r):(Number(r.revenue)||0));},0)*100)/100;
   const ready=c.margin!=null&&c.margin>0&&c.fixed>0;
   if(!ready){
     el.innerHTML='<div class="mini">把上面的月度开支填好、并在成本卡里给产品定好价，这里就显示本月盈亏进度。</div>';
@@ -377,7 +449,7 @@ function drawBeProgress(c){
   el.innerHTML=
     '<div class="be-head"><div class="nm">月度盈亏进度</div><div class="mini">'+(d.getMonth()+1)+' 月 · 已记 '+recs.length+' 天</div><div class="pct">'+pct+'%</div></div>'+
     '<div class="prog'+(pct>=100?' done':'')+'"><i style="width:'+w+'%"></i></div>'+
-    '<div class="be-line">累计营业额 '+money(rev)+' 元 × 综合毛利 '+c.margin+'%<br>折合毛利 '+money(gross)+' 元，月保本额 '+money(c.fixed)+' 元</div>'+
+    '<div class="be-line">累计实收营业额 '+money(rev)+' 元 × 综合毛利 '+Number(c.margin).toFixed(1)+'%<br>折合毛利 '+money(gross)+' 元，月保本额 '+money(c.fixed)+' 元</div>'+
     gap;
 }
 function submitCost(){

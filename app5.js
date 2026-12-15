@@ -10,7 +10,7 @@ let editingId=null;
 
 function curMonthStr(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1);}
 function escStaff(s){return String(s==null?'':s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function monthRevenue(m){return S.records.filter(r=>r.date&&r.date.indexOf(m)===0).reduce((a,r)=>a+(Number(r.revenue)||0),0);}
+function monthRevenue(m){return Math.round(S.records.filter(r=>r.date&&r.date.indexOf(m)===0).reduce((a,r)=>a+(typeof recNet==='function'?recNet(r):(Number(r.revenue)||0)),0)*100)/100;}
 function attendDays(e,m){const d=e.attend||{};let n=0;Object.keys(d).forEach(k=>{if(k.indexOf(m)===0&&(d[k]==='work'||d[k]==='overtime'))n++;});return n;}
 /* 当月日历天数（日工资分母，与十月表口径：基本工资 ÷ 31） */
 function daysInMonth(m){const p=String(m).split('-').map(Number);return new Date(p[0],p[1],0).getDate();}
@@ -52,7 +52,7 @@ function beMonthly(){
   const c=S.cost||{};
   const water=(Number(c.waterFee)||0)+(Number(c.elecFee)||0)+(Number(c.water)||0);
   const fixed=(Number(c.rent)||0)+water+costLabor()+(Number(c.logistics)||0)+(Number(c.other)||0);
-  const om=overallMargin();
+  const om=typeof effMargin==='function'?effMargin():overallMargin();
   const m=om.rate!=null?om.rate/100:0;
   const be=(fixed>0&&m>0)?Math.round(fixed/m*100)/100:0;
   return {fixed,be,margin:om.rate};

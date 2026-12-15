@@ -184,6 +184,87 @@ function overallMargin(){
   return {n:n, sale:Math.round(sale*100)/100, gross:Math.round(gross*100)/100, rate:Math.round(gross/sale*1000)/10};
 }
 
+/* 有效综合毛利率：门店用库存反推的真实值优先，否则用成本卡金额加权 */
+function effMargin(){
+  const c=S.cost||{};
+  const rm=Number(c.realMargin);
+  if(c.realMargin!=null&&isFinite(rm)&&rm>0&&rm<100){
+    return {rate:Math.round(rm*10)/10, src:'real', month:c.realMarginMonth||''};
+  }
+  const om=overallMargin();
+  return {rate:om.rate, src:'card', month:''};
+}
+
+/* ============ 月度真实毛利率（库存反推） ============ */
+/* 一次盘点折成金额：实盘量×单价；缺单价的项单独计数 */
+function checkAmount(c){
+  let amt=0, miss=0;
+  (c&&c.rows||[]).forEach(r=>{
+    const q=Number(r.real);
+    if(r.price==null||!(Number(r.price)>0)){ if(q>0) miss++; return; }
+    amt+=(isFinite(q)?q:0)*Number(r.price);
+  });
+  return {amt:Math.round(amt*100)/100, miss:miss};
+}
+/* 取该月内最后一次盘点，或该月之前最后一次（before=true） */
+function checkPick(m,before){
+  const list=(S.checks||[]).filter(c=>c.date).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const arr=before?list.filter(c=>c.date<m):list.filter(c=>c.date.indexOf(m)===0);
+  return arr.length?arr[arr.length-1]:null;
+}
+function realMarginCalc(m){
+  const rev=monthNet(m);
+  const buy=Math.round((Number((S.rmBuy||{})[m])||0)*100)/100;
+  const openC=checkPick(m,true), closeC=checkPick(m,false);
+  const open=openC?checkAmount(openC):null;
+  const close=closeC?checkAmount(closeC):null;
+  const used=(open&&close)?Math.round((open.amt+buy-close.amt)*100)/100:null;
+  const rate=(used!=null&&rev>0)?Math.round((rev-used)/rev*1000)/10:null;
+  return {rev,buy,open,close,used,rate,openDate:openC?openC.date:'',closeDate:closeC?closeC.date:'',openMiss:open?open.miss:0,closeMiss:close?close.miss:0};
+}
+function renderRealCard(){
+  const mEl=$('rmMonth'); if(!mEl) return;
+  if(!mEl.value)mEl.value=todayStr().slice(0,7);
+  const m=mEl.value;
+  const buyEl=$('rmBuy');
+  if(buyEl&&document.activeElement!==buyEl){const v=(S.rmBuy||{})[m];buyEl.value=v!=null?v:'';}
+  const r=realMarginCalc(m);
+  const box=$('rmResult'); if(!box) return;
+  const rows=[];
+  rows.push(`<div class="item"><div class="nm">本月营业额（实收）</div><div class="val">${money(r.rev)} 元</div></div>`);
+  rows.push(`<div class="item"><div><div class="nm">月初库存</div><div class="sub">${r.openDate?('取 '+r.openDate+' 盘点'):'没有盘点记录'}</div></div><div class="val">${r.open?money(r.open.amt)+' 元':'—'}</div></div>`);
+  rows.push(`<div class="item"><div><div class="nm">月末库存</div><div class="sub">${r.closeDate?('取 '+r.closeDate+' 盘点'):'没有盘点记录'}</div></div><div class="val">${r.close?money(r.close.amt)+' 元':'—'}</div></div>`);
+  if(r.used!=null){
+    rows.push(`<div class="item"><div class="nm">本月实际耗料</div><div class="val">${money(r.used)} 元</div></div>`);
+  }
+  if(r.rate!=null){
+    const om=overallMargin();
+    const gap=om.rate!=null?(Math.round((om.rate-r.rate)*10)/10):null;
+    rows.push(`<div class="item" style="align-items:flex-start"><div><div class="nm">真实毛利率</div><div class="sub">（营业额 − 耗料）÷ 营业额${gap!=null?('　成本卡口径 '+om.rate+'%，差 '+(gap>0?'-':'+')+Math.abs(gap)+' 个点'):''}</div></div><div class="val" style="color:var(--accent);font-size:20px">${Number(r.rate).toFixed(1)}%</div></div>`);
+  }
+  const tip=[];
+  if(!r.open)tip.push('先在上月做一次月度盘点，才能拿到月初库存');
+  if(!r.close)tip.push('本月还没盘点，月末盘一次才能算');
+  if(!r.rev)tip.push('本月还没有日报营业额');
+  if(!r.buy)tip.push('本月采购支出填 0 会当成没进货，记得按进货单填上');
+  if(r.openMiss||r.closeMiss)tip.push('有 '+(r.openMiss+r.closeMiss)+' 项盘点缺单价，库存金额会偏低');
+  if(tip.length)rows.push(`<div class="mini" style="margin-top:8px">${tip.join('；')}</div>`);
+  box.innerHTML=rows.join('');
+  const btn=$('btnRmApply');
+  if(btn)btn.disabled=(r.rate==null);
+}
+function applyRealMargin(){
+  const m=$('rmMonth').value||todayStr().slice(0,7);
+  const r=realMarginCalc(m);
+  if(r.rate==null){toast('这个月还算不出毛利率');return;}
+  S.cost=S.cost||{};
+  S.cost.realMargin=r.rate;
+  S.cost.realMarginMonth=m;
+  logAdd('cost','按库存反推设真实毛利率 '+r.rate+'%','月份 '+m+' · 耗料 '+money(r.used)+' 元 · 营业额 '+money(r.rev)+' 元');
+  save(); renderCards(); drawCost();
+  toast('已设为 '+r.rate+'%，运营成本按这个算保本');
+}
+
 function renderCards(){
   const box=$('cardBox'); if(!box) return;
   const cards=S.costCards||[];
@@ -431,7 +512,7 @@ function show(view){
   if(view==='daily') renderDaily();
   if(view==='stock'){renderStock();renderCustom();}
   if(view==='check') renderCheck();
-  if(view==='card') renderCards();
+  if(view==='card'){renderCards();renderRealCard();}
   if(view==='cost') renderCost();
   if(view==='staff') renderStaff();
   if(view==='record') renderRecords();
@@ -441,10 +522,14 @@ function show(view){
 }
 function renderAll(){
   $('shopName').textContent=S.shopName;
-  renderDaily(); renderStock(); renderCustom(); renderCheck(); renderCards(); renderCost(); renderStaff(); renderRecords(); renderLog();
+  renderDaily(); renderStock(); renderCustom(); renderCheck(); renderCards(); renderRealCard(); renderCost(); renderStaff(); renderRecords(); renderLog();
 }
 
 $('btnSave').onclick=submitDaily;
+['fRev','fChDinein','fChDouyin','fChWaimai','fChOther','fOffRefund','fOffFree','fComDouyin','fComWaimai'].forEach(id=>{const el=$(id);if(el)el.oninput=updateNetTip;});
+$('rmMonth').onchange=renderRealCard;
+$('rmBuy').oninput=()=>{const m=$('rmMonth').value;S.rmBuy=S.rmBuy||{};S.rmBuy[m]=Number($('rmBuy').value)||0;save();renderRealCard();};
+$('btnRmApply').onclick=applyRealMargin;
 $('fDate').onchange=loadDailyForm;
 $('ckDate').onchange=()=>{$('ckTitle').textContent=ckTitleFor($('ckDate').value);};
 $('btnStock').onclick=stockApply;
