@@ -248,6 +248,7 @@ function renderRealCard(){
   if(!r.rev)tip.push('本月还没有日报营业额');
   if(!r.buy)tip.push('本月采购支出填 0 会当成没进货，记得按进货单填上');
   if(r.openMiss||r.closeMiss)tip.push('有 '+(r.openMiss+r.closeMiss)+' 项盘点缺单价，库存金额会偏低');
+  if(r.rate!=null&&(r.rate<=0||r.rate>=100))tip.push('算出来的毛利率不合理：多半是采购金额填多了、或盘点只盘了部分品类');
   if(tip.length)rows.push(`<div class="mini" style="margin-top:8px">${tip.join('；')}</div>`);
   box.innerHTML=rows.join('');
   const btn=$('btnRmApply');
@@ -257,6 +258,7 @@ function applyRealMargin(){
   const m=$('rmMonth').value||todayStr().slice(0,7);
   const r=realMarginCalc(m);
   if(r.rate==null){toast('这个月还算不出毛利率');return;}
+  if(!(r.rate>0)||r.rate>=100){toast('毛利率 '+r.rate+'% 不合理，先核对采购金额和盘点金额');return;}
   S.cost=S.cost||{};
   S.cost.realMargin=r.rate;
   S.cost.realMarginMonth=m;
@@ -510,7 +512,7 @@ function show(view){
   ['daily','stock','card','cost','staff','check','record','log','setting'].forEach(v=>{$('view-'+v).hidden=v!==view;});
   document.querySelectorAll('.tabs-in button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
   if(view==='daily') renderDaily();
-  if(view==='stock'){renderStock();renderCustom();}
+  if(view==='stock'){renderStock();renderCustom();renderRealCard();}
   if(view==='check') renderCheck();
   if(view==='card'){renderCards();renderRealCard();}
   if(view==='cost') renderCost();

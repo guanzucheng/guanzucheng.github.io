@@ -253,6 +253,16 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 <section id="view-stock" hidden>
   <h1 class="title">库存<span>入库、领用，账面自己滚</span></h1>
   <div class="note">首次是“未建账”，入库后开始算；已预置总部核算参考单价，入库就自动算出库存金额，门店可以自己改，改过的只存本机。</div>
+  <div class="card">
+    <h2>月度真实毛利率（库存反推）</h2>
+    <p class="hint">不用每天记销量：用「月初库存 + 本月进货 − 月末库存」倒推这个月真实耗了多少料，再和营业额对比。算出来的数可以一键拿去核算保本。</p>
+    <div class="row two">
+      <div class="field"><label>核算月份</label><input type="month" id="rmMonth"></div>
+      <div class="field"><label>本月采购支出（元）</label><input type="number" id="rmBuy" inputmode="decimal" placeholder="进货单 / 转账合计"></div>
+    </div>
+    <div class="list" id="rmResult" style="margin-top:12px"></div>
+    <div style="margin-top:12px"><button class="btn ghost" id="btnRmApply" type="button">用这个毛利率核算保本</button></div>
+  </div>
   <div class="seg">
     <button type="button" class="seg-btn on" data-seg="stock">记一笔</button>
     <button type="button" class="seg-btn" data-seg="custom">自购原料</button>
@@ -359,16 +369,6 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 <section id="view-card" hidden>
   <h1 class="title">成本卡<span>每碗用料、成本与真实毛利</span></h1>
   <div class="card" id="cardBox"></div>
-  <div class="card">
-    <h2>月度真实毛利率（库存反推）</h2>
-    <p class="hint">不用每天记销量：用「月初库存 + 本月进货 − 月末库存」倒推这个月真实耗了多少料，再和营业额对比。算出来的数可以一键拿去核算保本。</p>
-    <div class="row two">
-      <div class="field"><label>核算月份</label><input type="month" id="rmMonth"></div>
-      <div class="field"><label>本月采购支出（元）</label><input type="number" id="rmBuy" inputmode="decimal" placeholder="进货单 / 转账合计"></div>
-    </div>
-    <div class="list" id="rmResult" style="margin-top:12px"></div>
-    <div style="margin-top:12px"><button class="btn ghost" id="btnRmApply" type="button">用这个毛利率核算保本</button></div>
-  </div>
 </section>
 
 <!-- ===== 视图：运营成本 ===== -->
@@ -402,7 +402,7 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
     <h2>盈亏平衡点</h2>
     <div class="list" id="costResult"></div>
     <div id="beProgress" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"></div>
-    <p class="hint" style="margin-top:10px">测算口径：综合毛利率优先用成本卡页「月度真实毛利率」设为当前口径的值，没设时才用成本卡已定价产品的金额加权毛利（毛利额合计 ÷ 售价合计）；月保本营业额 = 月固定开支 ÷ 综合毛利率，日均保本 = 月保本营业额 ÷ 30 天。月固定开支里不含房租押金、加盟费这类一次性投入。月度盈亏进度按当月已记日报的实收营业额 × 综合毛利率累计毛利，再对比月保本额。</p>
+    <p class="hint" style="margin-top:10px">测算口径：综合毛利率优先用库存页「月度真实毛利率」设为当前口径的值，没设时才用成本卡已定价产品的金额加权毛利（毛利额合计 ÷ 售价合计）；月保本营业额 = 月固定开支 ÷ 综合毛利率，日均保本 = 月保本营业额 ÷ 30 天。月固定开支里不含房租押金、加盟费这类一次性投入。月度盈亏进度按当月已记日报的实收营业额 × 综合毛利率累计毛利，再对比月保本额。</p>
   </div>
 </section>
 
@@ -625,12 +625,12 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261215e"></script>
-<script src="cards-b.js?v=20261215e"></script>
-<script src="app1.js?v=20261215e"></script>
-<script src="app2.js?v=20261215e"></script>
-<script src="app3.js?v=20261215e"></script>
-<script src="app5.js?v=20261215e"></script>
-<script src="app4.js?v=20261215e"></script>
+<script src="cards-a.js?v=20261215f"></script>
+<script src="cards-b.js?v=20261215f"></script>
+<script src="app1.js?v=20261215f"></script>
+<script src="app2.js?v=20261215f"></script>
+<script src="app3.js?v=20261215f"></script>
+<script src="app5.js?v=20261215f"></script>
+<script src="app4.js?v=20261215f"></script>
 </body>
 </html>
