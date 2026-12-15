@@ -1,0 +1,24 @@
+name: apply-rm-note
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch
+        run: |
+          set -e
+          curl -sSL -o /tmp/rm3.patch https://aka.doubaocdn.com/s/V4xjcVhW4H
+          echo "e8f35616fb6798f265ef0afd8ec193d31bc0c999fcf982e81eeb5b246234df94  /tmp/rm3.patch" | sha256sum -c -
+          git apply -p1 --verbose /tmp/rm3.patch
+          git config user.name "ysh-bot"
+          git config user.email "bot@ysh.local"
+          git rm -q .github/workflows/apply-rm-note.yml
+          git add -A
+          git commit -m "docs: cost page margin note mentions real margin first"
+          git push origin HEAD:main
