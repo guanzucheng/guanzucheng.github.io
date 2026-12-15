@@ -515,12 +515,12 @@ function deleteCard(id){
 
 /* ============ 路由 ============ */
 function show(view){
+  if(view==='check'){ show('stock'); switchStockSeg('ck'); return; }
   curView=view;
-  ['daily','stock','card','cost','staff','check','record','log','setting'].forEach(v=>{$('view-'+v).hidden=v!==view;});
+  ['daily','stock','card','cost','staff','record','log','setting'].forEach(v=>{$('view-'+v).hidden=v!==view;});
   document.querySelectorAll('.tabs-in button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
   if(view==='daily') renderDaily();
   if(view==='stock'){renderStock();renderCustom();renderRealCard();}
-  if(view==='check') renderCheck();
   if(view==='card'){renderCards();renderRealCard();}
   if(view==='cost') renderCost();
   if(view==='staff') renderStaff();
@@ -548,7 +548,9 @@ function switchStockSeg(seg){
   var list=$('seg-stock-list'); if(list) list.hidden=seg!=='stock';
   $('seg-custom').hidden=seg!=='custom';
   var rm=$('seg-rm'); if(rm) rm.hidden=seg!=='rm';
+  var ck=$('seg-ck'); if(ck) ck.hidden=seg!=='ck';
   if(seg==='rm') renderRealCard();
+  if(seg==='ck') renderCheck();
   document.querySelectorAll('.seg-btn[data-seg]').forEach(b=>b.classList.toggle('on',b.dataset.seg===seg));
 }
 document.querySelectorAll('.seg-btn[data-seg]').forEach(b=>b.onclick=()=>switchStockSeg(b.dataset.seg));

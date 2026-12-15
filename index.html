@@ -36,6 +36,10 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(251,249,245,.95);bac
 .seg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .seg-btn{flex:1;font:inherit;font-weight:600;padding:10px 12px;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:8px;cursor:pointer;position:relative}
 .seg-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg-4 .seg-btn{flex:1 1 0;min-width:0;padding:10px 4px;font-size:13px;letter-spacing:0}
+.seg-sub{margin:12px 0 0;gap:6px}
+.seg-sub .seg-btn{flex:0 0 auto;padding:7px 14px;font-size:12.5px;background:transparent;border-color:transparent;color:var(--ink-2)}
+.seg-sub .seg-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .labor-field{grid-column:1/-1}
 .full{grid-column:1/-1}
 .labor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
@@ -190,7 +194,6 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
     <button data-view="card">成本卡</button>
     <button data-view="cost">运营成本</button>
     <button data-view="staff">人员</button>
-    <button data-view="check">盘点</button>
     <button data-view="record">历史记录</button>
     <button data-view="log">操作日志</button>
     <button data-view="setting">设置</button>
@@ -253,10 +256,11 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 <section id="view-stock" hidden>
   <h1 class="title">库存<span>入库、领用，账面自己滚</span></h1>
   <div class="note">首次是“未建账”，入库后开始算；已预置总部核算参考单价，入库就自动算出库存金额，门店可以自己改，改过的只存本机。</div>
-  <div class="seg">
+  <div class="seg seg-4">
     <button type="button" class="seg-btn on" data-seg="stock">记一笔</button>
     <button type="button" class="seg-btn" data-seg="custom">自购原料</button>
     <button type="button" class="seg-btn" data-seg="rm">月度毛利率</button>
+    <button type="button" class="seg-btn" data-seg="ck">盘点</button>
   </div>
   <div class="card" id="seg-stock">
     <div class="row two">
@@ -314,57 +318,56 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
     <div class="list" id="rmResult" style="margin-top:12px"></div>
     <div style="margin-top:12px"><button class="btn ghost" id="btnRmApply" type="button">用这个毛利率核算保本</button></div>
   </div>
+
+  <div id="seg-ck" hidden>
+    <div class="seg seg-sub">
+      <button type="button" class="seg-btn on" data-ckseg="month">月度盘点<span class="nav-badge dot" id="ckMonthBadge" hidden></span></button>
+      <button type="button" class="seg-btn" data-ckseg="current">当期盘点</button>
+    </div>
+    <div class="card">
+      <h2 id="ckTitle">本月盘点</h2>
+      <div id="ckCurTime" class="mini" style="margin-bottom:8px"></div>
+      <p class="hint">填实盘数，系统自动算差异；填过单价的原料还会同时算出差异金额</p>
+      <div class="row" id="ckMonthOnly">
+        <div class="field"><label>盘点日期（错过月底可补选上月最后一天）</label><input type="date" id="ckDate"></div>
+      </div>
+      <div class="row two" style="margin-top:10px">
+        <div class="field">
+          <label>先盘哪一类</label>
+          <select id="ckCat">
+            <option value="食材原料">食材原料（68 项）</option>
+            <option value="包装物料">包装物料（10 项）</option>
+            <option value="其它">其它（4 项）</option>
+            <option value="门店自购">门店自购</option>
+            <option value="全部">全部（82 项 + 自购）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>搜原料名（打字快速定位）</label>
+          <input type="text" id="ckQ" placeholder="例如 木耳 / 粉条 / 打包">
+        </div>
+      </div>
+      <div class="bar" style="margin-top:10px">
+        <button type="button" class="seg-btn" id="ckDiffBtn" data-diff="1" style="flex:0 1 auto;padding:7px 12px">只看差异</button>
+        <span class="mini" id="ckDiffCount"></span>
+      </div>
+      <div style="overflow-x:auto;margin-top:12px">
+        <table>
+          <colgroup><col style="width:30%"><col style="width:14%"><col style="width:17%"><col style="width:17%"><col style="width:22%"></colgroup>
+          <thead><tr><th>原料</th><th>账面</th><th>实盘</th><th>差异</th><th>差异额（元）</th></tr></thead>
+          <tbody id="ckBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px"><button class="btn" id="btnCk" type="button">保存盘点</button></div>
+      <p class="hint" style="margin-top:10px" id="ckDiff">已填 0 项</p>
+    </div>
+    <div class="card">
+      <h2>盘点记录</h2>
+      <div class="list" id="ckHistory"></div>
+    </div>
+  </div>
 </section>
 
-<!-- ===== 视图：月度盘点 ===== -->
-<section id="view-check" hidden>
-  <h1 class="title">盘点<span>账实对不对，一眼看见</span></h1>
-  <div class="seg">
-    <button type="button" class="seg-btn on" data-ckseg="month">月度盘点<span class="nav-badge dot" id="ckMonthBadge" hidden></span></button>
-    <button type="button" class="seg-btn" data-ckseg="current">当期盘点</button>
-  </div>
-  <div class="card">
-    <h2 id="ckTitle">本月盘点</h2>
-    <div id="ckCurTime" class="mini" style="margin-bottom:8px"></div>
-    <p class="hint">填实盘数，系统自动算差异；填过单价的原料还会同时算出差异金额</p>
-    <div class="row" id="ckMonthOnly">
-      <div class="field"><label>盘点日期（错过月底可补选上月最后一天）</label><input type="date" id="ckDate"></div>
-    </div>
-    <div class="row two" style="margin-top:10px">
-      <div class="field">
-        <label>先盘哪一类</label>
-        <select id="ckCat">
-          <option value="食材原料">食材原料（68 项）</option>
-          <option value="包装物料">包装物料（10 项）</option>
-          <option value="其它">其它（4 项）</option>
-          <option value="门店自购">门店自购</option>
-          <option value="全部">全部（82 项 + 自购）</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>搜原料名（打字快速定位）</label>
-        <input type="text" id="ckQ" placeholder="例如 木耳 / 粉条 / 打包">
-      </div>
-    </div>
-    <div class="bar" style="margin-top:10px">
-      <button type="button" class="seg-btn" id="ckDiffBtn" data-diff="1" style="flex:0 1 auto;padding:7px 12px">只看差异</button>
-      <span class="mini" id="ckDiffCount"></span>
-    </div>
-    <div style="overflow-x:auto;margin-top:12px">
-      <table>
-        <colgroup><col style="width:30%"><col style="width:14%"><col style="width:17%"><col style="width:17%"><col style="width:22%"></colgroup>
-        <thead><tr><th>原料</th><th>账面</th><th>实盘</th><th>差异</th><th>差异额（元）</th></tr></thead>
-        <tbody id="ckBody"></tbody>
-      </table>
-    </div>
-    <div style="margin-top:12px"><button class="btn" id="btnCk" type="button">保存盘点</button></div>
-    <p class="hint" style="margin-top:10px" id="ckDiff">已填 0 项</p>
-  </div>
-  <div class="card">
-    <h2>盘点记录</h2>
-    <div class="list" id="ckHistory"></div>
-  </div>
-</section>
 
 <!-- ===== 视图：成本卡 ===== -->
 <section id="view-card" hidden>
