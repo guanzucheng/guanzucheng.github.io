@@ -72,7 +72,36 @@ function csvEscape(v){
   const need=s.indexOf('"')>=0||s.indexOf(',')>=0||s.indexOf('\n')>=0;
   return need?'"'+s.split('"').join('""')+'"':s;
 }
-function expJson(){download('门店数据备份-'+todayStr()+'.json',JSON.stringify(S,null,2),'application/json');toast('已导出 JSON');}
+function expJson(){S.lastExp=todayStr();save();refreshBkHint();download('门店数据备份-'+todayStr()+'.json',JSON.stringify(S,null,2),'application/json');toast('已导出 JSON');}
+/* 备份提醒：显示上次导出距今天数 */
+function refreshBkHint(){
+  const h=$('bkHint'); if(!h)return;
+  const base='数据只在这台设备里，换手机或清缓存就没了，建议每周导一次。微信里无法直接存文件，点导出后在弹窗里复制即可；想直接下载文件，可点右上角「···」用浏览器打开本页。';
+  if(!S.lastExp){h.textContent='还没有导出过备份。'+base;return;}
+  let days=0;
+  try{days=Math.round((new Date(todayStr()+'T00:00:00')-new Date(S.lastExp+'T00:00:00'))/86400000);}catch(e){days=0;}
+  h.textContent='上次导出备份：'+S.lastExp+(days>0?('（'+days+' 天前）'):'（今天）')+(days>=7?'，该再导一次了。':'。')+base;
+}
+/* 导入备份恢复：选文件或粘贴 JSON，覆盖本机数据后重载（由 load() 走完整兼容迁移） */
+function openImp(){
+  const m=$('impModal'); if(!m)return;
+  $('impText').value=''; $('impErr').textContent=''; const f=$('impFile'); if(f)f.value='';
+  m.hidden=false;
+}
+function closeImp(){ const m=$('impModal'); if(m)m.hidden=true; }
+function doImp(){
+  const err=$('impErr');
+  const raw=($('impText').value||'').trim();
+  if(!raw){err.textContent='先选备份文件，或把备份内容粘贴进来';return;}
+  let o=null;
+  try{o=JSON.parse(raw);}catch(e){err.textContent='不是有效的备份内容（JSON 解析失败），检查是否复制完整';return;}
+  if(!o||typeof o!=='object'||(!Array.isArray(o.records)&&!Array.isArray(o.materials))){err.textContent='这份内容不像门店备份，换一份试试';return;}
+  if(!confirm('恢复会用备份覆盖本机现在的全部数据，确定？')){return;}
+  try{ localStorage.setItem(KEY,JSON.stringify(o)); localStorage.setItem('ysh_unlocked_v1','1'); }
+  catch(e){ err.textContent='存不下，可能浏览器空间满了'; return; }
+  toast('已恢复，正在重载…');
+  setTimeout(()=>location.reload(),400);
+}
 function expCsv(){
   const head=['日期','星期','天气','总营业额'];
   const rows=S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,weekLabel(r.date),r.weather||'',r.revenue]);
@@ -527,7 +556,7 @@ function show(view){
   if(view==='staff') renderStaff();
   if(view==='record') renderRecords();
   if(view==='log') renderLog();
-  if(view==='setting'){ $('setShop').value=S.shopName; }
+  if(view==='setting'){ $('setShop').value=S.shopName; refreshBkHint(); }
   location.hash='#/'+view;
 }
 function renderAll(){
@@ -569,6 +598,14 @@ $('btnExpCsv').onclick=expCsv;
 $('btnExpCk').onclick=expCk;
 $('btnExpStock').onclick=expStock;
 $('btnExpStaff').onclick=expStaff;
+$('btnImpJson').onclick=openImp;
+$('impConfirm').onclick=doImp;
+$('impCancel').onclick=closeImp;
+$('impFile').onchange=()=>{const f=$('impFile'),file=f.files&&f.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{$('impText').value=String(r.result||'');$('impErr').textContent='';};
+  r.onerror=()=>{$('impErr').textContent='读不出这个文件，试试把内容粘贴进来';};
+  r.readAsText(file);};
 $('btnImpPrice').onclick=importPrices;
 $('btnExpPrice').onclick=expPrices;
 $('btnReset').onclick=resetAll;
