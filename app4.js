@@ -95,7 +95,7 @@ function expJson(){
     return;
   }
   download(nm,body,'application/json');
-  toast('已导出 JSON，可发到「文件传输助手」留一份');
+  toast('完整备份已导出，恢复时用这份 .json');
 }
 /* 周日备份提醒：只在周日、且最近 7 天没导出过时出现；点「本周不再提醒」记到本机 */
 function refreshBkBar(){
@@ -126,14 +126,52 @@ function openImp(){
   m.hidden=false;
 }
 function closeImp(){ const m=$('impModal'); if(m)m.hidden=true; }
+/* 判断是不是表格内容（CSV/Excel 一类），这类能看不能还原 */
+function impLooksTable(t){
+  if(/^[\s]*[\[{]/.test(t))return false;
+  const head=(t.split('\n')[0]||'');
+  if(/[,\t；;]/.test(head))return true;
+  return /^(日期|星期|原料|品名|品类|金额|类型)/.test(head)||/门店日报|门店盘点|门店库存金额|人员考勤工资|单价清单/.test(t.slice(0,200));
+}
+function impSummary(o){
+  const nr=Array.isArray(o.records)?o.records.length:0;
+  const nm=Array.isArray(o.materials)?o.materials.length:0;
+  const nc=Array.isArray(o.checks)?o.checks.length:0;
+  const ds=(o.records||[]).map(r=>r.date).filter(Boolean).sort();
+  const span=ds.length?(ds[0]+' 至 '+ds[ds.length-1]):'无日报';
+  return '门店「'+(o.shopName||'未命名')+'」，日报 '+nr+' 条（'+span+'），原料 '+nm+' 项'+(nc?'，盘点 '+nc+' 次':'');
+}
+function impCheck(){
+  const err=$('impErr'), prev=$('impPrev');
+  const raw=($('impText').value||'').trim();
+  if(prev)prev.textContent='';
+  if(!raw){if(err)err.textContent='先选备份文件，或把备份内容粘贴进来';return null;}
+  if(impLooksTable(raw)){
+    if(err)err.textContent='这是表格（CSV/Excel）内容，只能看、不能还原。恢复请用「导出完整备份（JSON）」得到的那份 .json 文件。';
+    return null;
+  }
+  let o=null;
+  try{o=JSON.parse(raw);}catch(e){
+    if(err)err.textContent='备份内容不完整：JSON 只到一半（多半被聊天框截断，或没复制到底）。请重新导出复制完整的再试。';
+    return null;
+  }
+  if(!o||typeof o!=='object'||Array.isArray(o)){
+    if(err)err.textContent='这份内容不是本工具的备份，换一份试试。';
+    return null;
+  }
+  if(!Array.isArray(o.records)&&!Array.isArray(o.materials)){
+    if(err)err.textContent='这是 JSON，但不是小账本的备份（缺 records / materials）。请用「导出完整备份（JSON）」那份文件。';
+    return null;
+  }
+  if(err)err.textContent='';
+  if(prev)prev.textContent='✓ 识别成功：'+impSummary(o)+'。';
+  return o;
+}
 function doImp(){
   const err=$('impErr');
-  const raw=($('impText').value||'').trim();
-  if(!raw){err.textContent='先选备份文件，或把备份内容粘贴进来';return;}
-  let o=null;
-  try{o=JSON.parse(raw);}catch(e){err.textContent='不是有效的备份内容（JSON 解析失败），检查是否复制完整';return;}
-  if(!o||typeof o!=='object'||(!Array.isArray(o.records)&&!Array.isArray(o.materials))){err.textContent='这份内容不像门店备份，换一份试试';return;}
-  if(!confirm('恢复会用备份覆盖本机现在的全部数据，确定？')){return;}
+  const o=impCheck();
+  if(!o)return;
+  if(!confirm('即将恢复：\n'+impSummary(o)+'\n\n恢复会用这份备份覆盖本机现在的全部数据，确定？')){return;}
   try{ localStorage.setItem(KEY,JSON.stringify(o)); localStorage.setItem('ysh_unlocked_v1','1'); }
   catch(e){ err.textContent='存不下，可能浏览器空间满了'; return; }
   toast('已恢复，正在重载…');
@@ -143,7 +181,7 @@ function expCsv(){
   const head=['日期','星期','天气','总营业额'];
   const rows=S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,weekLabel(r.date),r.weather||'',r.revenue]);
   const csv=[head].concat(rows).map(r=>r.map(csvEscape).join(',')).join('\n');
-  download('门店日报-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');toast('已导出日报 CSV');
+  download('门店日报-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');toast('日报报表已导出（只能看，不能还原）');
 }
 function expCk(){
   if(!S.checks.length){toast('还没有盘点记录');return;}
@@ -155,7 +193,7 @@ function expCk(){
     rows.push([c.type==='current'?'当期':'月度',c.date,c.time||'',r.n,r.unit,r.book,r.real,d2,a]);
   }));
   const csv=[head].concat(rows).map(r=>r.map(csvEscape).join(',')).join('\n');
-  download('门店盘点-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');toast('已导出盘点 CSV');
+  download('门店盘点-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');toast('盘点报表已导出（只能看，不能还原）');
 }
 /* 导出人员当月考勤与工资（与人员页工资表同口径：在岗人员，超额利润提成均分） */
 function expStaff(){
@@ -187,7 +225,7 @@ function expStaff(){
     body+='\n\n'+[['姓名','日期','考勤状态']].concat(detail).map(r=>r.map(csvEscape).join(',')).join('\n');
   }
   download('人员考勤工资-'+staffMonth+'.csv','\ufeff'+body,'text/csv;charset=utf-8');
-  toast('已导出人员考勤工资 CSV');
+  toast('人员报表已导出（只能看，不能还原）');
 }
 function saveShop(){
   const v=$('setShop').value.trim();
@@ -640,9 +678,11 @@ $('btnExpStaff').onclick=expStaff;
 $('btnImpJson').onclick=openImp;
 $('impConfirm').onclick=doImp;
 $('impCancel').onclick=closeImp;
+let impT=null;
+$('impText').addEventListener('input',()=>{clearTimeout(impT);impT=setTimeout(impCheck,600);});
 $('impFile').onchange=()=>{const f=$('impFile'),file=f.files&&f.files[0];if(!file)return;
   const r=new FileReader();
-  r.onload=()=>{$('impText').value=String(r.result||'');$('impErr').textContent='';};
+  r.onload=()=>{$('impText').value=String(r.result||'');$('impErr').textContent='';impCheck();};
   r.onerror=()=>{$('impErr').textContent='读不出这个文件，试试把内容粘贴进来';};
   r.readAsText(file);};
 $('btnImpPrice').onclick=importPrices;

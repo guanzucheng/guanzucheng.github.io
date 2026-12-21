@@ -25,7 +25,7 @@ function expPrices(){
   const head=['原料','单位','单价'];
   const csv=[head].concat(rows).map(r=>r.map(csvEscape).join(',')).join('\n');
   download('门店单价清单-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');
-  toast('已导出单价清单');
+  toast('单价报表已导出（只能看，不能还原）');
 }
 function expStock(){
   const head=['原料','品类','单位','账面','单价','金额'];
@@ -33,7 +33,7 @@ function expStock(){
   rows.push(['合计','','','','',stockTotal().sum]);
   const csv=[head].concat(rows).map(r=>r.map(csvEscape).join(',')).join('\n');
   download('门店库存金额-'+todayStr()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');
-  toast('已导出库存金额 CSV');
+  toast('库存报表已导出（只能看，不能还原）');
 }
 
 /* ============ 盘点 ============ */
