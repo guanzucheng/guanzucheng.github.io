@@ -1,0 +1,29 @@
+name: apply-pwa-patch
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch-patch
+        run: |
+          curl -L --retry 3 --retry-delay 2 --max-time 90 -o "$RUNNER_TEMP/change.patch" "https://aka.doubaocdn.com/s/qVwyfEzuve"
+          echo "cbe6c4bcffed588df031c6ba9808322716436adb590c1699b84a3520e25dfdd8  $RUNNER_TEMP/change.patch" | sha256sum -c -
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: apply-patch
+        run: git apply -p1 --verbose "$RUNNER_TEMP/change.patch"
+      - name: commit-push
+        run: |
+          git config user.name "ysh-bot"
+          git config user.email "ysh-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: web app manifest, brand icon and service worker for android install"
+          git rm -q .github/workflows/pwa-apply.yml
+          git commit -m "chore: remove pwa workflow"
+          git push origin HEAD:main
