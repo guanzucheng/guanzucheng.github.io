@@ -179,6 +179,8 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 .bk-h span{font-size:12px;font-weight:400;color:var(--ink-3);line-height:1.4}
 .bk-block .bar{margin:0}
 .bk-block .mini{margin:8px 0 0}
+.bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk-grid .btn{width:100%}
 .imp-prev{font-size:12.5px;color:var(--ok);line-height:1.5;margin-top:4px;word-break:break-all}
 .imp-prev:empty{display:none}
 /* 导出兜底弹窗（微信等无法直接下载时，复制内容留存） */
@@ -634,7 +636,7 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
     </div>
     <div class="bk-block">
       <div class="bk-h">报表导出 <span>只是给 Excel / 老板看的表，导出来不能还原数据</span></div>
-      <div class="bar">
+      <div class="bar bk-grid">
         <button class="btn plain" id="btnExpCsv" type="button">日报（CSV）</button>
         <button class="btn plain" id="btnExpCk" type="button">盘点（CSV）</button>
         <button class="btn plain" id="btnExpStock" type="button">库存金额（CSV）</button>
