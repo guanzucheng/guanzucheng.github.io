@@ -1,0 +1,16 @@
+{
+  "name": "豫膳煌·门店小账本",
+  "short_name": "小账本",
+  "description": "豫膳煌门店经营小账本：日报、库存、成本卡、营收核算",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf9f5",
+  "theme_color": "#1d823c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable" }
+  ]
+}
