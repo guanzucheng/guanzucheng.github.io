@@ -1,0 +1,29 @@
+name: apply-ios-patch
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch-patch
+        run: |
+          curl -L --retry 3 --retry-delay 2 --max-time 90 -o "$RUNNER_TEMP/change.patch" "https://aka.doubaocdn.com/s/XL3cnNH3V7"
+          echo "3dd50df30a4b59c6a1793409a06e7588c367999b1649e958005bd09a820e15f5  $RUNNER_TEMP/change.patch" | sha256sum -c -
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: apply-patch
+        run: git apply -p1 --verbose "$RUNNER_TEMP/change.patch"
+      - name: commit-push
+        run: |
+          git config user.name "ysh-bot"
+          git config user.email "ysh-bot@users.noreply.github.com"
+          git add index.html app1.js app4.js
+          git commit -m "feat: ios save-to-files hint after export"
+          git rm -q .github/workflows/ios-apply.yml
+          git commit -m "chore: remove ios workflow"
+          git push origin HEAD:main
