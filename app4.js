@@ -95,7 +95,8 @@ function expJson(){
     return;
   }
   download(nm,body,'application/json');
-  toast('完整备份已导出，恢复时用这份 .json');
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/MicroMessenger/.test(navigator.userAgent)) toast('已下载。iOS 上点底部「分享」→「存储到文件」保存',1);
+  else toast('完整备份已导出，恢复时用这份 .json');
 }
 /* 周日备份提醒：只在周日、且最近 7 天没导出过时出现；点「本周不再提醒」记到本机 */
 function refreshBkBar(){

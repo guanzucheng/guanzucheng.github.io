@@ -218,7 +218,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.par
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('存不下，可能浏览器空间满了');}}
 
 const $=id=>document.getElementById(id);
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+function toast(msg,keep){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),keep?5500:1800);}
 function money(n){return String(Math.round(n*100)/100);}
 let curView='daily';
 
