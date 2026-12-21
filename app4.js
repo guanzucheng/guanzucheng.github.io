@@ -50,29 +50,66 @@ function download(name,content,type){
   // 微信内置浏览器等环境拦截文件下载：弹出兜底面板，可复制内容留存
   if(isWeChat()||!saved) openDlPanel(name,content);
 }
-function openDlPanel(name,content){
+function openDlPanel(name,content,withSteps){
   $('dlTitle').textContent=name;
   $('dlText').value=content;
+  const ta=$('dlText'); ta.scrollTop=0; ta.setSelectionRange(0,0);
+  const st=$('dlSteps'); if(st)st.hidden=!withSteps;
   $('dlModal').hidden=false;
 }
 function closeDlPanel(){ $('dlModal').hidden=true; }
-function fallbackCopy(ta){
+function fallbackCopy(ta,quiet){
   let ok=false;
   try{ ok=document.execCommand('copy'); }catch(e){ ok=false; }
-  toast(ok?'已复制，可去粘贴':'复制失败，请长按文本手动复制');
+  if(!ok){ try{ ta.focus(); ta.select(); ta.setSelectionRange(0,ta.value.length); ok=document.execCommand('copy'); }catch(e){ ok=false; } }
+  if(!ok&&!quiet)toast('长按下面内容全选复制');
+  return ok;
 }
-function copyDlText(){
+function copyDlText(cb,quiet){
   const ta=$('dlText'); ta.focus(); ta.select();
+  const done=ok=>{ if(typeof cb==='function')cb(ok); };
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(ta.value).then(()=>toast('已复制，可去粘贴')).catch(()=>fallbackCopy(ta));
-  }else{ fallbackCopy(ta); }
+    navigator.clipboard.writeText(ta.value).then(()=>{toast('已复制，可去粘贴');done(true);})
+      .catch(()=>done(fallbackCopy(ta,quiet)));
+  }else{ done(fallbackCopy(ta,quiet)); }
 }
 function csvEscape(v){
   const s=v==null?'':String(v);
   const need=s.indexOf('"')>=0||s.indexOf(',')>=0||s.indexOf('\n')>=0;
   return need?'"'+s.split('"').join('""')+'"':s;
 }
-function expJson(){S.lastExp=todayStr();save();refreshBkHint();download('门店数据备份-'+todayStr()+'.json',JSON.stringify(S,null,2),'application/json');toast('已导出 JSON');}
+function expJson(){
+  S.lastExp=todayStr(); save(); refreshBkHint(); refreshBkBar();
+  const nm='门店数据备份-'+(S.shopName||'门店')+'-'+todayStr()+'.json';
+  const body=JSON.stringify(S,null,2);
+  /* 微信内置浏览器拦下载：不弹一堆字，改成自动复制 + 三步粘贴引导 */
+  if(isWeChat()){
+    openDlPanel(nm,body,true);
+    const h=$('dlHint');
+    if(h)h.textContent='微信里不能直接存文件。点右上角「···」→「在浏览器打开」，在浏览器里再点一次导出，文件就直接下载到手机了。';
+    const st=$('dlSteps');
+    if(st)st.innerHTML='<div class="st"><b>1</b><span>点右上角「···」，选「在浏览器打开」</span></div>'
+      +'<div class="st"><b>2</b><span>在浏览器里再点「导出全部数据」，文件直接下载到手机</span></div>'
+      +'<div class="st"><b>3</b><span>下载后在微信里发给「文件传输助手」，备份就留档了</span></div>';
+    copyDlText(ok=>{ if(ok)toast('内容已复制，也可直接粘贴发送'); },true);
+    return;
+  }
+  download(nm,body,'application/json');
+  toast('已导出 JSON，可发到「文件传输助手」留一份');
+}
+/* 周日备份提醒：只在周日、且最近 7 天没导出过时出现；点「本周不再提醒」记到本机 */
+function refreshBkBar(){
+  const bar=$('bkBar'); if(!bar)return;
+  const now=new Date(), today=todayStr();
+  if(now.getDay()!==0){bar.hidden=true;return;}
+  if(localStorage.getItem('ysh_bk_dismiss')===today){bar.hidden=true;return;}
+  let days=999;
+  if(S.lastExp){try{days=(new Date(today+'T00:00:00')-new Date(S.lastExp+'T00:00:00'))/86400000;}catch(e){days=999;}}
+  if(days<7){bar.hidden=true;return;}
+  const b=$('bkSub');
+  if(b)b.textContent=(S.lastExp?('上次导出是 '+S.lastExp+'，已经 '+Math.round(days)+' 天了。'):'还没导出过备份。')+'数据只在这台手机里，导一份发到「文件传输助手」最稳';
+  bar.hidden=false;
+}
 /* 备份提醒：显示上次导出距今天数 */
 function refreshBkHint(){
   const h=$('bkHint'); if(!h)return;
@@ -549,7 +586,7 @@ function show(view){
   curView=view;
   ['daily','stock','card','cost','staff','record','log','setting'].forEach(v=>{$('view-'+v).hidden=v!==view;});
   document.querySelectorAll('.tabs-in button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
-  if(view==='daily') renderDaily();
+  if(view==='daily'){ renderDaily(); refreshBkBar(); }
   if(view==='stock'){renderStock();renderCustom();renderRealCard();}
   if(view==='card'){renderCards();renderRealCard();}
   if(view==='cost') renderCost();
@@ -594,6 +631,8 @@ $('btnCost').onclick=submitCost;
 document.querySelectorAll('[data-labormode]').forEach(b=>b.onclick=()=>switchLaborMode(b.dataset.labormode));
 $('btnShop').onclick=saveShop;
 $('btnExpJson').onclick=expJson;
+if($('bkGo'))$('bkGo').onclick=()=>expJson();
+if($('bkLater'))$('bkLater').onclick=()=>{localStorage.setItem('ysh_bk_dismiss',todayStr());$('bkBar').hidden=true;toast('本周不再提醒，下周日再提');};
 $('btnExpCsv').onclick=expCsv;
 $('btnExpCk').onclick=expCk;
 $('btnExpStock').onclick=expStock;
@@ -612,7 +651,7 @@ $('btnReset').onclick=resetAll;
 $('resetConfirm').onclick=confirmReset;
 $('resetCancel').onclick=closeReset;
 $('resetPwd').onkeydown=e=>{if(e.key==='Enter')confirmReset();};
-$('dlCopy').onclick=copyDlText;
+$('dlCopy').onclick=()=>copyDlText();
 $('dlClose').onclick=closeDlPanel;
 $('stCat').onchange=renderStock;
 $('stQ').oninput=renderStock;

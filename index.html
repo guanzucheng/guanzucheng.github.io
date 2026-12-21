@@ -158,6 +158,20 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 #lockPwd{margin-bottom:10px}
 .lock-err{color:var(--warn);font-size:12.5px;min-height:18px;margin-bottom:6px}
 .lock-hint{text-align:center;color:var(--ink-3);font-size:12px;margin:14px 0 0}
+/* 周日备份提醒 */
+.bk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#fff8e6;border:1px solid #f0d79a;border-radius:var(--r);padding:10px 12px;margin:0 0 12px}
+.bk-bar[hidden]{display:none}
+.bk-t{flex:1;min-width:170px;display:flex;flex-direction:column;gap:3px}
+.bk-t b{font-size:14px;color:#8a5a00}
+.bk-t span{font-size:12.5px;color:#9a7418;line-height:1.45}
+.bk-a{display:flex;gap:8px;align-items:center}
+.bk-a .btn{width:auto;padding:8px 14px;font-size:13px}
+/* 导出步骤引导 */
+.dl-steps{margin:10px 0 2px;padding:10px 12px;background:#f3f9f4;border:1px solid #cfe6d5;border-radius:10px}
+.dl-steps[hidden]{display:none}
+.dl-steps .st{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink-2);line-height:1.55}
+.dl-steps .st+.st{margin-top:6px}
+.dl-steps .st b{flex:none;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;margin-top:1px}
 /* 导出兜底弹窗（微信等无法直接下载时，复制内容留存） */
 .dl-modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:20px}
 .dl-modal[hidden]{display:none}
@@ -205,6 +219,13 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 <!-- ===== 视图：今日日报 ===== -->
 <section id="view-daily">
   <h1 class="title">今日日报<span>总金额 + 渠道拆分 + 一句话总结</span></h1>
+  <div class="bk-bar" id="bkBar" hidden>
+    <div class="bk-t"><b id="bkTitleTxt">今天是周日，该导一次备份了</b><span id="bkSub">数据只在这台手机里，导一份发到「文件传输助手」最稳</span></div>
+    <div class="bk-a">
+      <button class="btn" id="bkGo" type="button">导出备份</button>
+      <button class="btn plain" id="bkLater" type="button">本周不再提醒</button>
+    </div>
+  </div>
   <div class="card">
     <div class="row two">
       <div class="field"><label>营业日期（可补填昨天或之前）</label><input type="date" id="fDate"></div>
@@ -644,23 +665,28 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
   <div class="dl-box">
     <h2 id="dlTitle">导出数据</h2>
     <p class="hint" id="dlHint">当前环境无法直接保存文件，可复制下面内容留存。</p>
+    <div class="dl-steps" id="dlSteps" hidden>
+      <div class="st"><b>1</b><span id="dlStep1">内容已自动复制，点左上角「‹」返回微信</span></div>
+      <div class="st"><b>2</b><span>搜索并打开「文件传输助手」</span></div>
+      <div class="st"><b>3</b><span>长按输入框 → 粘贴 → 发送，备份就存进聊天记录了</span></div>
+    </div>
     <textarea id="dlText" readonly></textarea>
     <div class="bar" style="margin-top:10px">
       <button class="btn" id="dlCopy" type="button">复制全部内容</button>
       <button class="btn plain" id="dlClose" type="button">关闭</button>
     </div>
-    <p class="mini" style="margin-top:8px">复制后可粘贴发给自己（文件传输助手），或粘贴到 Excel / 记事本保存。</p>
+    <p class="mini" style="margin-top:8px">备用：内容可复制粘贴给「文件传输助手」；数据多时建议用上面的浏览器下载。</p>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261221a"></script>
-<script src="cards-b.js?v=20261221a"></script>
-<script src="app1.js?v=20261221a"></script>
-<script src="app2.js?v=20261221a"></script>
-<script src="app3.js?v=20261221a"></script>
-<script src="app5.js?v=20261221a"></script>
-<script src="app4.js?v=20261221a"></script>
+<script src="cards-a.js?v=20261221b"></script>
+<script src="cards-b.js?v=20261221b"></script>
+<script src="app1.js?v=20261221b"></script>
+<script src="app2.js?v=20261221b"></script>
+<script src="app3.js?v=20261221b"></script>
+<script src="app5.js?v=20261221b"></script>
+<script src="app4.js?v=20261221b"></script>
 </body>
 </html>
