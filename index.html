@@ -338,10 +338,11 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
   </div>
   <div class="card" id="seg-custom" hidden>
     <h2>门店自购原料</h2>
-    <p class="hint">报货表没列的本地货（一次性手套等），在这里自己加，加进来就能一起盘</p>
+    <p class="hint">报货表没列的本地货（一次性手套等），在这里自己加，填上单价就能一起算库存金额，加进来就能一起盘</p>
     <div class="row">
       <div class="field"><label>名称</label><input type="text" id="cmName" placeholder="例如 一次性手套"></div>
       <div class="field"><label>单位</label><input type="text" id="cmUnit" placeholder="袋 / 斤 / 个"></div>
+      <div class="field"><label>单价（元/单位）</label><input type="number" id="cmPrice" inputmode="decimal" placeholder="选填，如 12.5"></div>
       <div class="field"><label>期初账面</label><input type="number" id="cmQty" placeholder="0"></div>
     </div>
     <div style="margin-top:12px"><button class="btn ghost" id="btnAddCustom" type="button">加入清单</button></div>
@@ -709,13 +710,13 @@ h1.title span{color:var(--ink-3);font-size:13px;font-weight:400;margin-left:8px}
 
 <div class="toast" id="toast"></div>
 
-<script src="cards-a.js?v=20261221e"></script>
-<script src="cards-b.js?v=20261221e"></script>
-<script src="app1.js?v=20261221e"></script>
-<script src="app2.js?v=20261221e"></script>
-<script src="app3.js?v=20261221e"></script>
-<script src="app5.js?v=20261221e"></script>
-<script src="app4.js?v=20261221e"></script>
+<script src="cards-a.js?v=20261223a"></script>
+<script src="cards-b.js?v=20261223a"></script>
+<script src="app1.js?v=20261223a"></script>
+<script src="app2.js?v=20261223a"></script>
+<script src="app3.js?v=20261223a"></script>
+<script src="app5.js?v=20261223a"></script>
+<script src="app4.js?v=20261223a"></script>
 <script>
 /* 注册极简 Service Worker：让安卓 Chrome 能把它当应用装到桌面，不做任何缓存干预 */
 if('serviceWorker' in navigator){

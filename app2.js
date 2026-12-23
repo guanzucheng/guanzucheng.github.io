@@ -177,7 +177,23 @@ function stockApply(){
 function renderCustom(){
   const box=$('customList'); if(!box)return;
   if(!S.custom.length){box.innerHTML='<div class="mini">还没有自购项</div>';return;}
-  box.innerHTML=S.custom.map((c,i)=>'<div class="item"><div><div class="nm">'+c.n+'</div><div class="sub">'+(c.unit||'')+' · 账面 '+(c.stock==null?'未建账':c.stock)+'</div></div><button class="btn plain" data-del="'+i+'" type="button">删除</button></div>').join('');
+  box.innerHTML=S.custom.map((c,i)=>{
+    const a=amtOf(c), u=c.unit||'单位';
+    return '<div class="item"><div style="flex:1;min-width:0"><div class="nm">'+c.n+'</div><div class="sub">'+u+' · 账面 '+(c.stock==null?'未建账':c.stock)+' · '+(c.price==null?'单价未填':'单价 '+c.price+' 元/'+u)+(a==null?'':' · 金额 ¥'+a)+'</div></div><div style="text-align:right;min-width:120px"><div style="display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;color:var(--ink-3)"><span>单价</span><input type="number" class="cmPrIn" data-i="'+i+'" value="'+(c.price==null?'':c.price)+'" placeholder="填" inputmode="decimal" style="width:56px;padding:4px 6px;font-size:12px;text-align:center"><span>元/'+u+'</span></div><button class="btn plain" data-del="'+i+'" type="button" style="margin-top:6px">删除</button></div></div>';
+  }).join('');
+  box.querySelectorAll('.cmPrIn').forEach(inp=>{
+    inp.onchange=()=>{
+      const i=Number(inp.dataset.i), it=S.custom[i]; if(!it)return;
+      const raw=inp.value.trim();
+      if(!raw){it.price=null;}
+      else{
+        const v=Number(raw);
+        if(isNaN(v)||v<0){toast('单价要填数字');return;}
+        it.price=Math.round(v*1000)/1000;
+      }
+      save(); renderCustom(); renderStock();
+    };
+  });
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     const gone=S.custom[Number(b.dataset.del)];
     delete S.ackLow['C'+Number(b.dataset.del)];
@@ -192,8 +208,13 @@ function addCustom(){
   if(S.materials.find(m=>m.n===n)||S.custom.find(c=>c.n===n)){toast('这个已经有了');return;}
   const unit=$('cmUnit').value.trim()||'斤';
   const qty=$('cmQty').value===''?null:Number($('cmQty').value);
-  S.custom.push({n,unit,stock:qty,cat:'门店自购'});
-  logAdd('custom','新增 '+n,'单位 '+unit+' · 期初 '+(qty==null?'未建账':qty));
-  save(); $('cmName').value='';$('cmUnit').value='';$('cmQty').value='';
+  let price=$('cmPrice').value===''?null:Number($('cmPrice').value);
+  if(price!=null){
+    if(isNaN(price)||price<0){toast('单价要填数字');return;}
+    price=Math.round(price*1000)/1000;
+  }
+  S.custom.push({n,unit,stock:qty,price:price,cat:'门店自购'});
+  logAdd('custom','新增 '+n,'单位 '+unit+' · 单价 '+(price==null?'未填':price+' 元/'+unit)+' · 期初 '+(qty==null?'未建账':qty));
+  save(); $('cmName').value='';$('cmUnit').value='';$('cmPrice').value='';$('cmQty').value='';
   renderCustom(); renderStock(); toast('已加入清单');
 }
